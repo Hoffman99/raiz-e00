@@ -8,3 +8,16 @@ nas_dispositivo_raid: /dev/md/raiz
 nas_punto_montaje: /srv/raiz-nas
 nas_recurso_smb: evidencias
 nas_usuario_smb_windows: raiz_nas
+
+# Cuentas de demostración y grupos fijados por el directorio del caso.
+nas_plantas:
+  - {nombre: coatepec, grupo: planta-coatepec}
+  - {nombre: huatusco, grupo: planta-huatusco}
+  - {nombre: cordoba, grupo: planta-cordoba}
+nas_grupo_lectura: calidad-exportacion
+nas_cuentas_demostracion:
+  - {usuario: imendoza, grupos: [planta-coatepec]}
+  - {usuario: preyes, grupos: [planta-huatusco, calidad-exportacion]}
+  - {usuario: turibe, grupos: [planta-cordoba, calidad-exportacion]}
+nas_ruta_cliente: /mnt/raiz-evidencias
+nas_archivo_credenciales: /etc/samba/raiz-evidencias.cred

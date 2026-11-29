@@ -1,0 +1,88 @@
+- name: Instalar Samba y soporte para ACL
+  ansible.builtin.apt:
+    name: [samba, acl]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Crear los grupos de acceso al NAS
+  ansible.builtin.group:
+    name: "{{ item }}"
+    system: true
+  loop: "{{ (nas_plantas | map(attribute='grupo') | list) + [nas_grupo_lectura] }}"
+
+- name: Crear cuentas locales para los permisos de Samba
+  ansible.builtin.user:
+    name: "{{ item.usuario }}"
+    groups: "{{ item.grupos }}"
+    append: false
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+  loop: "{{ nas_cuentas_demostracion + [{'usuario': nas_usuario_smb_windows, 'grupos': [nas_grupo_lectura]}] }}"
+  loop_control:
+    label: "{{ item.usuario }}"
+
+- name: Consultar las cuentas provisionadas en Samba
+  ansible.builtin.command:
+    argv: [pdbedit, -L]
+  register: nas_pdbedit
+  changed_when: false
+
+- name: Registrar los usuarios de demostración que aún no existen
+  ansible.builtin.command:
+    argv: [smbpasswd, -s, -a, "{{ item.usuario }}"]
+    stdin: "{{ secreto_usuarios_prueba }}\n{{ secreto_usuarios_prueba }}"
+  loop: "{{ nas_cuentas_demostracion }}"
+  when: item.usuario not in (nas_pdbedit.stdout_lines | map('regex_replace', ':.*$', '') | list)
+  changed_when: true
+  no_log: true
+
+- name: Registrar la cuenta de lectura para los montajes
+  ansible.builtin.command:
+    argv: [smbpasswd, -s, -a, "{{ nas_usuario_smb_windows }}"]
+    stdin: "{{ secreto_samba_admin }}\n{{ secreto_samba_admin }}"
+  when: nas_usuario_smb_windows not in (nas_pdbedit.stdout_lines | map('regex_replace', ':.*$', '') | list)
+  changed_when: true
+  no_log: true
+
+- name: Crear el directorio de evidencias
+  ansible.builtin.file:
+    path: "{{ nas_punto_montaje }}/evidencias"
+    state: directory
+    owner: root
+    group: "{{ nas_grupo_lectura }}"
+    mode: '0751'
+
+- name: Crear las carpetas de planta con herencia de grupo
+  ansible.builtin.file:
+    path: "{{ nas_punto_montaje }}/evidencias/{{ item.nombre }}"
+    state: directory
+    owner: root
+    group: "{{ item.grupo }}"
+    mode: '2770'
+  loop: "{{ nas_plantas }}"
+
+- name: Permitir lectura del grupo de calidad en cada carpeta de planta
+  ansible.posix.acl:
+    path: "{{ nas_punto_montaje }}/evidencias/{{ item.0.nombre }}"
+    entity: "{{ nas_grupo_lectura }}"
+    etype: group
+    permissions: rx
+    default: "{{ item.1 }}"
+    state: present
+  loop: "{{ nas_plantas | product([false, true]) | list }}"
+
+- name: Configurar los recursos de Samba
+  ansible.builtin.template:
+    src: smb.conf.j2
+    dest: /etc/samba/smb.conf
+    mode: '0644'
+    validate: /usr/bin/testparm -s %s
+  notify: Recargar Samba
+
+- name: Habilitar Samba
+  ansible.builtin.service:
+    name: smbd
+    enabled: true
+    state: started

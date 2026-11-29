@@ -1,0 +1,32 @@
+- name: Instalar el cliente SMB de Linux
+  ansible.builtin.apt:
+    name: cifs-utils
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Crear el directorio para las credenciales del montaje
+  ansible.builtin.file:
+    path: "{{ nas_archivo_credenciales | dirname }}"
+    state: directory
+    mode: '0755'
+
+- name: Guardar las credenciales del montaje con acceso exclusivo de root
+  ansible.builtin.copy:
+    dest: "{{ nas_archivo_credenciales }}"
+    content: |
+      username={{ nas_usuario_smb_windows }}
+      password={{ secreto_samba_admin }}
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Montar las evidencias del NAS en el cliente Linux
+  ansible.posix.mount:
+    src: "//{{ hostvars['ben-coa-nas01'].ip }}/{{ nas_recurso_smb }}"
+    path: "{{ nas_ruta_cliente }}"
+    fstype: cifs
+    opts: "credentials={{ nas_archivo_credenciales }},vers=3.1.1,ro,nosuid,nodev,_netdev"
+    opts_no_log: true
+    state: mounted

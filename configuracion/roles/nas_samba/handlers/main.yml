@@ -1,0 +1,4 @@
+- name: Recargar Samba
+  ansible.builtin.service:
+    name: smbd
+    state: reloaded

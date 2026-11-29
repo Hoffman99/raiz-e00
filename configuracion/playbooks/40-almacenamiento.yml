@@ -5,3 +5,9 @@
   roles:
     - role: nas_raid
       when: inventory_hostname in groups['almacenamiento']
+    - role: nas_samba
+      when: inventory_hostname in groups['almacenamiento']
+    - role: nas_cliente
+      when:
+        - inventory_hostname in groups['clientes_nas']
+        - so != 'windows'

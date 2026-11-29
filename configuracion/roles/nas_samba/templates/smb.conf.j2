@@ -1,0 +1,23 @@
+[global]
+    server role = standalone server
+    security = user
+    map to guest = Never
+    server min protocol = SMB3
+    disable netbios = yes
+    smb ports = 445
+
+[{{ nas_recurso_smb }}]
+    path = {{ nas_punto_montaje }}/evidencias
+    valid users = @{{ nas_grupo_lectura }}
+    read only = yes
+
+{% for planta in nas_plantas %}
+[{{ planta.nombre }}]
+    path = {{ nas_punto_montaje }}/evidencias/{{ planta.nombre }}
+    valid users = @{{ planta.grupo }}, @{{ nas_grupo_lectura }}
+    read only = no
+    read list = @{{ nas_grupo_lectura }}
+    force create mode = 0660
+    force directory mode = 02770
+
+{% endfor %}
