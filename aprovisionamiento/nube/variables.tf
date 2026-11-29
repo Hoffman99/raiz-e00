@@ -86,12 +86,25 @@ variable "expira" {
 }
 
 variable "presupuesto_mensual" {
-  description = "Umbral mensual del grupo de recursos, en la moneda de facturación de la suscripción."
+  description = "Umbral mensual del grupo de recursos en la moneda de facturación. El valor predeterminado corresponde a 15 USD en la suscripción educativa."
   type        = number
+  default     = 15
   nullable    = false
 
   validation {
     condition     = var.presupuesto_mensual > 0
     error_message = "El presupuesto mensual debe ser mayor que cero."
+  }
+}
+
+variable "correo_presupuesto" {
+  description = "Correo de TI o correo institucional que recibe las notificaciones de Azure Cost Management."
+  type        = string
+  default     = "rsolis@lab.litoralcafe.mx"
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$", var.correo_presupuesto))
+    error_message = "Indica un correo válido para las notificaciones del presupuesto."
   }
 }

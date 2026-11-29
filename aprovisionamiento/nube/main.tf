@@ -157,11 +157,20 @@ resource "azurerm_consumption_budget_resource_group" "nube" {
     ignore_changes = [time_period[0].start_date]
   }
 
-  notification {
-    enabled        = true
-    threshold      = 80
-    operator       = "GreaterThanOrEqualTo"
-    threshold_type = "Actual"
-    contact_roles  = ["Owner"]
+  dynamic "notification" {
+    for_each = {
+      actual_50        = { porcentaje = 50, tipo = "Actual" }
+      actual_80        = { porcentaje = 80, tipo = "Actual" }
+      actual_100       = { porcentaje = 100, tipo = "Actual" }
+      pronosticado_100 = { porcentaje = 100, tipo = "Forecasted" }
+    }
+
+    content {
+      enabled        = true
+      threshold      = notification.value.porcentaje
+      operator       = "GreaterThanOrEqualTo"
+      threshold_type = notification.value.tipo
+      contact_emails = [var.correo_presupuesto]
+    }
   }
 }
