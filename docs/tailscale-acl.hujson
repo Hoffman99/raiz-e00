@@ -12,6 +12,8 @@
     }
   },
   "acls": [
-    {"action": "accept", "src": ["autogroup:member", "tag:raiz"], "dst": ["*:*"]}
+    // Sin SNAT, el tráfico de las sedes llega con su IP real (10.10.x.x / 10.20.x.x):
+    // hay que permitir esas subredes como origen, no solo las identidades de Tailscale.
+    {"action": "accept", "src": ["autogroup:member", "tag:raiz", "10.10.0.0/16", "10.20.0.0/16"], "dst": ["*:*"]}
   ]
 }
