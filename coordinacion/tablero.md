@@ -10,12 +10,12 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | hecha | — | Manual en la consola de Tailscale |
 | P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | en curso | — | Repo creado. Protección de main no disponible en plan gratuito (regla por acuerdo). Colaborador western1258 aceptado; falta el usuario del dueño de asus-tuf-gaming |
 | P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
-| P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | en revisión | P1-01, P1-03 | PR #1 (revisa P3). Falta pegar la auth key en secretos.yml |
+| P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | en revisión | P1-01, P1-03 | PR #1 (revisa P3). Auth key ya en secretos.yml |
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | pendiente | P1-04 | Desbloquea P2-02 y P3-02 |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | pendiente | P1-03, P1-09 | |
 | P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | pendiente | P1-06 | Desbloquea integración de P2 y P3 |
 | P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
-| P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | pendiente | P1-03 | Si no existen: `RAIZ_BOX_DEBIAN`, `RAIZ_BOX_WINDOWS` |
+| P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | en curso | P1-03 | Si no existen: `RAIZ_BOX_DEBIAN`, `RAIZ_BOX_WINDOWS` |
 | P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | pendiente | P1-09 | Lo necesita P2-04 (discos del NAS) |
 | P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | pendiente | P1-07 | Plan B: `keycloak_mfa_admins: false` |
 | P1-12 | Idempotencia de `ldap_attrs` con `olcAccess` | P1 | pendiente | P1-07 | |
