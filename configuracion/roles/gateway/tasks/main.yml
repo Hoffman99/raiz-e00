@@ -7,6 +7,19 @@
   loop:
     - {src: noarmor.gpg, dest: /usr/share/keyrings/tailscale-archive-keyring.gpg}
     - {src: tailscale-keyring.list, dest: /etc/apt/sources.list.d/tailscale.list}
+  register: gateway_repo_tailscale
+
+# cache_valid_time no basta: si el bootstrap ya actualizó apt hace menos de 1 h, no se lee el repo nuevo.
+- name: Buscar el índice de paquetes de Tailscale
+  ansible.builtin.find:
+    paths: /var/lib/apt/lists
+    patterns: "pkgs.tailscale.com_*Packages*"
+  register: gateway_indice_tailscale
+
+- name: Actualizar apt si cambió el repositorio de Tailscale o falta su índice
+  ansible.builtin.apt:
+    update_cache: true
+  when: gateway_repo_tailscale is changed or gateway_indice_tailscale.matched == 0
 
 - name: Paquetes del gateway
   ansible.builtin.apt:
@@ -29,7 +42,7 @@
       table inet raiz_mss
       flush table inet raiz_mss
       table inet raiz_mss {
-        chain fwd {
+        chain reenvio {   # "fwd" es palabra reservada de nftables
           type filter hook forward priority mangle; policy accept;
           tcp flags syn tcp option maxseg size set rt mtu
         }

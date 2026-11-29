@@ -1,4 +1,8 @@
 # OpenLDAP (slapd) con la estructura de la Ficha 6.5. Idempotente.
+- name: Herramientas de debconf (el módulo debconf usa debconf-get-selections)
+  ansible.builtin.apt:
+    name: debconf-utils
+
 - name: Preconfigurar slapd (dominio y contraseña de admin)
   ansible.builtin.debconf:
     name: slapd
