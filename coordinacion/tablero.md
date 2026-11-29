@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 17:25 (COORD).
+Última actualización: 2026-11-29 18:05 (COORD).
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
@@ -10,10 +10,10 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | hecha | — | ACL con `tag:raiz` y auth key etiquetada; hq-xal-gw01 unido |
 | P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | hecha | — | Repo público. Sin protección de main por decisión de Raúl (regla por acuerdo, COORD vigila). Colaboradores: western1258 (P3) y kevinmaar (P2) |
 | P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
-| P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | en revisión | P1-01, P1-03 | PR #1 (revisa P3). Auth key ya en secretos.yml |
+| P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | hecha | P1-01, P1-03 | PR #1 fusionado (aprobó P3). Auth key ya en secretos.yml |
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | hecha | P1-04 | Desbloquea P2-02 y P3-02 |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | hecha | P1-03, P1-09 | |
-| P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | en revisión | P1-06 | PR #2 (5 correcciones). `make verificar`: Red, DNS, LDAP y Keycloak OK; 2a corrida changed=0. Pendiente aprobación de P3 |
+| P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | hecha | P1-06 | PR #2 (5 correcciones). `make verificar`: Red, DNS, LDAP y Keycloak OK; 2a corrida changed=0. PR #2 fusionado (aprobó P3) |
 | P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
 | P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | hecha | P1-03 | bento/debian-13 v202510.26.0 OK. La de Windows la valida P3 al descargarla |
 | P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | hecha | P1-09 | "SATA Controller" (AHCI, 14 puertos): el valor por defecto sirve |
@@ -37,7 +37,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P2-06 | Respaldos (`80-respaldos.yml`): restic al NAS y a Azure Blob, timer, restauración probada | P2 | pendiente | P2-04, P2-05, P3-03 | Rama `p2/respaldos` |
 | P2-07 | Carga (`pruebas/carga/`): k6 `portal.js`, `ejecutar.sh`, `docs/informe-rendimiento.md` | P2 | pendiente | P2-05, P3-05 | |
 | P2-08 | `docs/adr/ADR-005-contenedores.md`, filas en `runbook.md` y `declaracion-ia.md` | P2 | pendiente | P2-03 | |
-| P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | pendiente | — | Continuo |
+| P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | pendiente | — | Pendiente: PR #3 de P3 |
 
 ## Persona 3 (BEN-COR + nube, Windows, Zabbix)
 
@@ -45,8 +45,8 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 |---|---|---|---|---|---|
 | P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | en curso | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | pendiente | P3-01, P1-05 | |
-| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | en curso | P3-02 | Rama `p3/nube`. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
+| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | en curso | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. Depende de PR #4 (ARM_SUBSCRIPTION_ID). Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
 | P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | pendiente | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
 | P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
 | P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | pendiente | P3-03 | |
-| P3-07 | Revisar PR de P1 (revisión cruzada) | P3 | pendiente | — | Continuo |
+| P3-07 | Revisar PR de P1 (revisión cruzada) | P3 | en curso | — | #1 y #2 aprobados. Pendiente #4 |
