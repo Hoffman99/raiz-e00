@@ -86,3 +86,6 @@
     name: smbd
     enabled: true
     state: started
+
+- name: Aplicar los recursos antes de que los clientes los monten
+  ansible.builtin.meta: flush_handlers
