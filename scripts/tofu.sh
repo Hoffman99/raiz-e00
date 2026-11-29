@@ -14,6 +14,8 @@ export TF_VAR_tailscale_authkey="$(leer secreto_tailscale_authkey)"
 export TF_VAR_portal_db_password="$(leer secreto_portal_db)"
 export TF_VAR_llave_publica_ssh="$(cat "$REPO/inventario/llave_ansible.pub")"
 export TF_VAR_equipo="$(python3 -c "import yaml; print(yaml.safe_load(open('$REPO/inventario/group_vars/all/general.yml'))['equipo'])")"
+# AzureRM 4.x exige subscription_id; se toma de la sesión de 'az login' (no es secreto, pero no va al repo).
+export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
 cd "$REPO/aprovisionamiento/nube"
 tofu init -input=false >/dev/null
 case "${1:-plan}" in
