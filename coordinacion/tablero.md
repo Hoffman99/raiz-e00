@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 20:20 (COORD).
+Última actualización: 2026-11-29 20:30 (COORD).
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
@@ -45,8 +45,8 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 |---|---|---|---|---|---|
 | P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | hecha | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | en curso | P3-01, P1-05 | |
-| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | en curso | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. PR #4 fusionado; presupuesto 15 USD/mes; falta día exacto de expira. Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
-| P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | pendiente | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
+| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | bloqueada | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. PR #4 fusionado; Bloqueada: la cuenta de Azure no tiene suscripción activa (Azure for Students). Presupuesto 15 USD/mes; falta día exacto de expira. Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
+| P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | en curso | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
 | P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
 | P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | pendiente | P3-03 | |
 | P3-07 | Revisar PR de P1 (revisión cruzada) | P3 | en curso | — | #1 y #2 aprobados. Pendiente #4 |
