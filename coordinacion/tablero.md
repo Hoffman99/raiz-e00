@@ -29,7 +29,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 
 | ID | Tarea | Responsable | Estado | Depende de | Notas |
 |---|---|---|---|---|---|
-| P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | pendiente | P1-01, P1-02 | |
+| P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | pendiente | P1-01, P1-02 | Tailscale: `asus-tuf-gaming` |
 | P2-02 | `vagrant box add bento/debian-13`, `vagrant up` y `preparar-control.sh minimo` en `ben-coa-gw01` | P2 | pendiente | P2-01, P1-05 | |
 | P2-03 | Correo (`30-correo.yml`): Postfix, Dovecot con LDAP (`bind-correo`), OpenDKIM `raiz2026`, relay 10/8 y 100.64/10, buzón `alertas@`, bloque P2 de `verificar.yml` | P2 | pendiente | P2-02, P1-07 | Rama `p2/correo`. Se puede escribir antes de P1-07 |
 | P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | pendiente | P2-02, P1-10 | Rama `p2/nas`. Desbloquea P3-04 (montaje Windows) |
@@ -43,7 +43,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 
 | ID | Tarea | Responsable | Estado | Depende de | Notas |
 |---|---|---|---|---|---|
-| P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | pendiente | P1-01, P1-02 | La box de Windows pesa varios GB: empezar ya |
+| P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | pendiente | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | pendiente | P3-01, P1-05 | |
 | P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | pendiente | P3-02 | Rama `p3/nube`. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
 | P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | pendiente | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
