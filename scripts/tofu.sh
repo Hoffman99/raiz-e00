@@ -15,7 +15,12 @@ export TF_VAR_portal_db_password="$(leer secreto_portal_db)"
 export TF_VAR_llave_publica_ssh="$(cat "$REPO/inventario/llave_ansible.pub")"
 export TF_VAR_equipo="$(python3 -c "import yaml; print(yaml.safe_load(open('$REPO/inventario/group_vars/all/general.yml'))['equipo'])")"
 # AzureRM 4.x exige subscription_id; se toma de la sesión de 'az login' (no es secreto, pero no va al repo).
-export ARM_SUBSCRIPTION_ID="${ARM_SUBSCRIPTION_ID:-$(az account show --query id -o tsv)}"
+# Asignación separada de export: así set -e sí detiene el script si 'az account show' falla.
+if [ -z "${ARM_SUBSCRIPTION_ID:-}" ]; then
+  ARM_SUBSCRIPTION_ID="$(az account show --query id -o tsv)"
+fi
+[ -n "$ARM_SUBSCRIPTION_ID" ] || { echo "No hay suscripción de Azure: ejecuta 'make azure-login'" >&2; exit 1; }
+export ARM_SUBSCRIPTION_ID
 cd "$REPO/aprovisionamiento/nube"
 tofu init -input=false >/dev/null
 case "${1:-plan}" in
