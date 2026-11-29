@@ -1,10 +1,7 @@
-# Persona 2 · RAID por software, NAS (SMB/NFS), cuotas y clientes
-# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
 - name: RAID por software, NAS (SMB/NFS), cuotas y clientes
   hosts: almacenamiento:clientes_nas
   tags: [almacenamiento]
   gather_facts: false
-  tasks:
-    - name: Pendiente de implementar
-      ansible.builtin.debug:
-        msg: "Playbook 40-almacenamiento aún sin implementar"
+  roles:
+    - role: nas_raid
+      when: inventory_hostname in groups['almacenamiento']

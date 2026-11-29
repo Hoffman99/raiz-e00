@@ -1,3 +1,10 @@
-# Persona 2 · nombre de recursos SMB/NFS y usuario para el cliente Windows (sin contraseña)
-# (archivo de la persona responsable; vacío por ahora)
-{}
+# Discos adicionales que Vagrant conecta al NAS.
+nas_discos_raid:
+  - /dev/sdb
+  - /dev/sdc
+  - /dev/sdd
+  - /dev/sde
+nas_dispositivo_raid: /dev/md/raiz
+nas_punto_montaje: /srv/raiz-nas
+nas_recurso_smb: evidencias
+nas_usuario_smb_windows: raiz_nas
