@@ -1,15 +1,15 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 15:20 (COORD).
+Última actualización: 2026-11-29 15:40 (COORD).
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
 | ID | Tarea | Responsable | Estado | Depende de | Notas |
 |---|---|---|---|---|---|
-| P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | pendiente | — | Manual en la consola de Tailscale |
-| P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | en curso | — | Repo creado. Protección de main no disponible en plan gratuito (regla por acuerdo). Faltan usuarios de GitHub de P2 y P3 |
-| P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | pendiente | — | Instala gitleaks |
+| P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | hecha | — | Manual en la consola de Tailscale |
+| P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | en curso | — | Repo creado. Protección de main no disponible en plan gratuito (regla por acuerdo). Colaborador western1258 aceptado; falta el usuario del dueño de asus-tuf-gaming |
+| P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
 | P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | pendiente | P1-01, P1-03 | Rama `p1/llave-publica` |
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | pendiente | P1-04 | Desbloquea P2-02 y P3-02 |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | pendiente | P1-03, P1-09 | |
@@ -20,7 +20,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | pendiente | P1-07 | Plan B: `keycloak_mfa_admins: false` |
 | P1-12 | Idempotencia de `ldap_attrs` con `olcAccess` | P1 | pendiente | P1-07 | |
 | P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | pendiente | P1-07, P2-02, P3-02 | |
-| P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | pendiente | — | Pregunta abierta en `p1.md` |
+| P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | bloqueada | — | Se mantiene `e00` hasta que asignen número (2026-11-30) |
 | P1-15 | Revisar PR de P2 (revisión cruzada) | P1 / COORD | pendiente | — | Continuo |
 | P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | pendiente | todas | Al final del día |
 | P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | pendiente | P1-07 | |
