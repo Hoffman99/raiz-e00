@@ -11,7 +11,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | en curso | — | Repo creado. Protección de main no disponible en plan gratuito (regla por acuerdo). Colaborador western1258 aceptado; falta el usuario del dueño de asus-tuf-gaming |
 | P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
 | P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | en revisión | P1-01, P1-03 | PR #1 (revisa P3). Auth key ya en secretos.yml |
-| P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | pendiente | P1-04 | Desbloquea P2-02 y P3-02 |
+| P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | hecha | P1-04 | Desbloquea P2-02 y P3-02 |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | en curso | P1-03, P1-09 | |
 | P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | pendiente | P1-06 | Desbloquea integración de P2 y P3 |
 | P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
