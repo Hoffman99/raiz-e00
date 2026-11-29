@@ -105,8 +105,6 @@ resource "azurerm_linux_virtual_machine" "app" {
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
     tailscale_authkey = var.tailscale_authkey
     llave_publica_ssh = trimspace(var.llave_publica_ssh)
-    # La plantilla interpola esta referencia en un comentario de ejemplo.
-    path = { module = "$${path.module}" }
   }))
 
   os_disk {
