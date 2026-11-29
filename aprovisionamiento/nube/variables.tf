@@ -43,3 +43,55 @@ variable "equipo" {
     error_message = "El identificador del equipo debe usar el formato eNN con dos dígitos."
   }
 }
+
+# Establecer estos valores en el entorno de OpenTofu una vez conocida la suscripción.
+variable "region" {
+  description = "Código de la región que permite la política de la suscripción educativa."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9]+$", var.region))
+    error_message = "Indica el código de la región de Azure, sin espacios."
+  }
+}
+
+variable "tamano_vm" {
+  description = "Tamaño de la VM x64, sujeto a disponibilidad y cuota en la región."
+  type        = string
+  default     = "Standard_B2s"
+  nullable    = false
+}
+
+variable "responsable" {
+  description = "Matrícula que se registra en la etiqueta responsable de Azure."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = trimspace(var.responsable) != ""
+    error_message = "Indica una matrícula para la etiqueta responsable."
+  }
+}
+
+variable "expira" {
+  description = "Fecha de expiración del laboratorio, en formato AAAA-MM-DD."
+  type        = string
+  nullable    = false
+
+  validation {
+    condition     = can(regex("^[0-9]{4}-[0-9]{2}-[0-9]{2}$", var.expira)) && can(formatdate("YYYY-MM-DD", "${var.expira}T00:00:00Z"))
+    error_message = "Indica una fecha válida con el formato AAAA-MM-DD."
+  }
+}
+
+variable "presupuesto_mensual" {
+  description = "Umbral mensual del grupo de recursos, en la moneda de facturación de la suscripción."
+  type        = number
+  nullable    = false
+
+  validation {
+    condition     = var.presupuesto_mensual > 0
+    error_message = "El presupuesto mensual debe ser mayor que cero."
+  }
+}
