@@ -1,6 +1,7 @@
 #cloud-config
 # Lo aporta la Persona 1 (lado nube de la VPN). La Persona 3 lo pasa como custom_data de la VM:
-#   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
+#   ($${...} está escapado para que templatefile no lo interpole en este comentario.)
+#   custom_data = base64encode(templatefile("$${path.module}/cloud-init.yaml.tftpl", {
 #     tailscale_authkey = var.tailscale_authkey, llave_publica_ssh = var.llave_publica_ssh }))
 # Deja la VM lista para Ansible: usuario raiz con la llave del equipo, Tailscale anunciando
 # 10.20.1.0/24 (VPN sitio-a-nube) y Docker. SSH NO se abre a internet (solo por la VPN).
