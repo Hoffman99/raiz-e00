@@ -12,11 +12,11 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
 | P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | en revisión | P1-01, P1-03 | PR #1 (revisa P3). Auth key ya en secretos.yml |
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | pendiente | P1-04 | Desbloquea P2-02 y P3-02 |
-| P1-06 | `vagrant up` (PC1) y `make control` | P1 | pendiente | P1-03, P1-09 | |
+| P1-06 | `vagrant up` (PC1) y `make control` | P1 | en curso | P1-03, P1-09 | |
 | P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | pendiente | P1-06 | Desbloquea integración de P2 y P3 |
 | P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
-| P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | en curso | P1-03 | Si no existen: `RAIZ_BOX_DEBIAN`, `RAIZ_BOX_WINDOWS` |
-| P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | pendiente | P1-09 | Lo necesita P2-04 (discos del NAS) |
+| P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | hecha | P1-03 | bento/debian-13 v202510.26.0 OK. La de Windows la valida P3 al descargarla |
+| P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | hecha | P1-09 | "SATA Controller" (AHCI, 14 puertos): el valor por defecto sirve |
 | P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | pendiente | P1-07 | Plan B: `keycloak_mfa_admins: false` |
 | P1-12 | Idempotencia de `ldap_attrs` con `olcAccess` | P1 | pendiente | P1-07 | |
 | P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | pendiente | P1-07, P2-02, P3-02 | |
