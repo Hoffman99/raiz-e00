@@ -1,0 +1,8 @@
+server_host = {{ ldap_url }}
+version = 3
+search_base = {{ ldap_personas }}
+bind = yes
+bind_dn = {{ correo_bind_dn }}
+bind_pw = {{ secreto_ldap_bind_correo }}
+query_filter = {{ correo_filtro_ldap }}
+result_attribute = mail

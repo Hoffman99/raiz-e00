@@ -1,0 +1,39 @@
+dovecot_config_version = 2.4.0
+dovecot_storage_version = 2.4.0
+protocols = imap lmtp
+mail_driver = maildir
+mail_home = /var/vmail/%{user | domain}/%{user | username}
+mail_path = ~/Maildir
+first_valid_uid = 100
+mail_uid = vmail
+mail_gid = vmail
+ssl = required
+ssl_server_cert_file = /etc/ssl/certs/ssl-cert-snakeoil.pem
+ssl_server_key_file = /etc/ssl/private/ssl-cert-snakeoil.key
+ldap_uris = {{ ldap_url }}
+ldap_base = {{ ldap_personas }}
+ldap_auth_dn = {{ correo_bind_dn }}
+ldap_auth_dn_password = {{ secreto_ldap_bind_correo | to_json }}
+
+passdb passwd-file {
+  passwd_file_path = /etc/dovecot/raiz-alertas
+}
+passdb ldap {
+  bind = yes
+  filter = (&(objectClass=inetOrgPerson)(mail=%{user}))
+}
+userdb passwd-file {
+  passwd_file_path = /etc/dovecot/raiz-alertas
+}
+userdb ldap {
+  filter = (&(objectClass=inetOrgPerson)(mail=%{user}))
+  fields {
+    user = %{ldap:mail}
+  }
+}
+service lmtp {
+  unix_listener /var/spool/postfix/private/dovecot-lmtp {
+    mode = 0600
+    user = postfix
+  }
+}

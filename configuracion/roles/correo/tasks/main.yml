@@ -1,0 +1,106 @@
+- name: Instalar los componentes del servidor de correo
+  ansible.builtin.apt:
+    name:
+      - postfix
+      - postfix-ldap
+      - dovecot-imapd
+      - dovecot-lmtpd
+      - dovecot-ldap
+      - opendkim
+      - opendkim-tools
+      - python3-dkim
+      - ssl-cert
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Crear la cuenta de servicio de los buzones
+  ansible.builtin.user:
+    name: vmail
+    system: true
+    shell: /usr/sbin/nologin
+    home: /var/vmail
+    create_home: false
+
+- name: Preparar el directorio de buzones
+  ansible.builtin.file:
+    path: /var/vmail
+    state: directory
+    owner: vmail
+    group: vmail
+    mode: '0750'
+
+- name: Instalar la clave de firma
+  ansible.builtin.copy:
+    content: "{{ secreto_dkim_privada | trim }}\n"
+    dest: /etc/dkim-raiz.pem
+    owner: opendkim
+    group: opendkim
+    mode: '0600'
+  no_log: true
+  notify: Reiniciar OpenDKIM
+
+- name: Definir las redes internas para la firma
+  ansible.builtin.template:
+    src: redes-dkim.j2
+    dest: /etc/postfix/raiz-redes-dkim
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reiniciar OpenDKIM
+
+- name: Configurar OpenDKIM
+  ansible.builtin.template:
+    src: opendkim.conf.j2
+    dest: /etc/opendkim.conf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reiniciar OpenDKIM
+
+- name: Instalar los mapas privados de destinatarios
+  ansible.builtin.template:
+    src: "{{ item }}.j2"
+    dest: "/etc/postfix/{{ item }}"
+    owner: root
+    group: postfix
+    mode: '0640'
+  loop:
+    - raiz-ldap.cf
+    - raiz-local
+  no_log: true
+  notify: Reiniciar Postfix
+
+- name: Configurar Postfix
+  ansible.builtin.template:
+    src: main.cf.j2
+    dest: /etc/postfix/main.cf
+    owner: root
+    group: root
+    mode: '0644'
+  notify: Reiniciar Postfix
+
+- name: Configurar Dovecot y su cuenta local de alertas
+  ansible.builtin.template:
+    src: "{{ item.src }}.j2"
+    dest: "/etc/dovecot/{{ item.dest }}"
+    owner: root
+    group: dovecot
+    mode: '0640'
+  loop:
+    - {src: dovecot.conf, dest: dovecot.conf}
+    - {src: alertas, dest: raiz-alertas}
+  no_log: true
+  notify: Reiniciar Dovecot
+
+- name: Validar la configuración de Dovecot
+  ansible.builtin.command: doveconf -n
+  changed_when: false
+  no_log: true
+
+- name: Habilitar los servicios de correo
+  ansible.builtin.service:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+  loop: [opendkim, dovecot, postfix]
