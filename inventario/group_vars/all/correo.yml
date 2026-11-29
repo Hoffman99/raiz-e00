@@ -1,3 +1,7 @@
-# Persona 2 · variables no secretas del correo
-# (archivo de la persona responsable; vacío por ahora)
-{}
+correo_host: "mail.{{ dominio_correo }}"
+correo_bind_dn: "cn=bind-correo,{{ ldap_servicios }}"
+correo_filtro_ldap: "(&(objectClass=inetOrgPerson)(mail=%s))"
+correo_redes_relay:
+  - 127.0.0.0/8
+  - "{{ red_lab }}"
+  - "{{ red_tailscale }}"

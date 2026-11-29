@@ -59,10 +59,82 @@
       ansible.builtin.debug:
         msg: "Red, DNS, LDAP y Keycloak OK"
 
-# - name: Verificaciones de correo, NAS, respaldos y portal (Persona 2)
-#   hosts: control
-#   tags: [p2]
-#   tasks: [...]
+- name: Verificar el envío y la recepción de correo firmado
+  hosts: correo
+  tags: [p2, correo]
+  gather_facts: false
+  tasks:
+    - name: Enviar entre dos buzones y verificar la firma del mensaje recibido
+      ansible.builtin.command:
+        argv: [/usr/bin/python3, '-']
+        stdin: |
+          import email.policy
+          import imaplib
+          import smtplib
+          import ssl
+          import time
+          from email.message import EmailMessage
+          from email.utils import make_msgid
+
+          import dkim
+          import dns.resolver
+
+          dominio = {{ dominio_correo | to_json }}
+          servidor = {{ smtp_relay | to_json }}
+          clave_ldap = {{ secreto_usuarios_prueba | to_json }}
+          clave_alertas = {{ secreto_buzones | to_json }}
+          cuenta_ldap = 'imendoza@' + dominio
+          cuenta_alertas = {{ correo_alertas | to_json }}
+          tls = ssl.create_default_context(cafile='/etc/ssl/certs/ssl-cert-snakeoil.pem')
+          # El certificado local de laboratorio se valida contra el archivo de la VM.
+          tls.check_hostname = False
+          resolver = dns.resolver.Resolver(configure=False)
+          resolver.nameservers = [{{ dns_servidor | to_json }}]
+
+          def consultar_dkim(nombre, timeout=5):
+              registros = resolver.resolve(nombre.decode('ascii'), 'TXT', lifetime=timeout)
+              return b''.join(registros[0].strings)
+
+          for remitente, destino, clave, puerto in (
+              (cuenta_ldap, cuenta_alertas, clave_alertas, 587),
+              (cuenta_alertas, cuenta_ldap, clave_ldap, 25),
+          ):
+              mensaje = EmailMessage(policy=email.policy.SMTP)
+              mensaje['From'] = remitente
+              mensaje['To'] = destino
+              mensaje['Subject'] = 'Verificacion RAIZ'
+              identificador = make_msgid(domain=dominio)
+              mensaje['Message-ID'] = identificador
+              mensaje.set_content('Prueba automatica del correo firmado.')
+              with smtplib.SMTP(servidor, puerto, timeout=15) as smtp:
+                  if puerto == 587:
+                      smtp.ehlo()
+                      if smtp.has_extn('auth'):
+                          raise RuntimeError('Submission anunció AUTH antes de STARTTLS')
+                      smtp.starttls(context=tls)
+                      smtp.login(remitente, clave_ldap)
+                  smtp.send_message(mensaje)
+
+              with imaplib.IMAP4_SSL('127.0.0.1', 993, ssl_context=tls, timeout=15) as imap:
+                  imap.login(destino, clave)
+                  imap.select('INBOX', readonly=True)
+                  for intento in range(15):
+                      estado, respuesta = imap.search(None, 'HEADER', 'Message-ID', '"'+identificador+'"')
+                      if estado == 'OK' and respuesta[0]:
+                          break
+                      time.sleep(1)
+                  else:
+                      raise RuntimeError('El mensaje no llego al buzon')
+                  estado, datos = imap.fetch(respuesta[0].split()[-1], '(BODY.PEEK[])')
+                  if estado != 'OK' or not dkim.verify(datos[0][1], dnsfunc=consultar_dkim):
+                      raise RuntimeError('No se valido la firma DKIM del mensaje recibido')
+      changed_when: false
+      no_log: true
+
+    - name: Mostrar el resultado de la verificación del correo
+      ansible.builtin.debug:
+        msg: "Envío SMTP y submission TLS/SASL, recepción IMAPS y firma DKIM verificados"
+
 
 # - name: Verificaciones de Windows, monitoreo y nube (Persona 3)
 #   hosts: control
