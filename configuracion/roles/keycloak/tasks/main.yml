@@ -26,7 +26,7 @@
     src: realm-litoralcafe.json.j2
     dest: "{{ keycloak_dir }}/import/realm-litoralcafe.json"
     mode: "0644"
-  register: keycloak_realm
+  register: keycloak_plantilla_realm   # no usar "keycloak_realm": pisaría el nombre del realm (general.yml)
   no_log: true
 
 - name: Si cambió el realm, recrear Keycloak y su base para reimportarlo
@@ -34,7 +34,7 @@
     project_src: "{{ keycloak_dir }}"
     state: absent
     remove_volumes: true
-  when: keycloak_realm.changed
+  when: keycloak_plantilla_realm.changed
 
 - name: Contenedores arriba
   community.docker.docker_compose_v2:
