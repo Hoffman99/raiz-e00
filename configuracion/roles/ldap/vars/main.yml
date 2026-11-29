@@ -1,0 +1,1 @@
+ldap_ou_de: "{{ ldap_usuarios | items2dict(key_name='uid', value_name='ou') }}"

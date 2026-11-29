@@ -1,0 +1,178 @@
+{# Realm de Grupo Litoral Café (Ficha 6.5). Gestionado por Ansible (rol keycloak). #}
+{
+  "realm": "{{ keycloak_realm }}",
+  "displayName": "Grupo Litoral Café",
+  "enabled": true,
+  "sslRequired": "none",
+  "registrationAllowed": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": false,
+  "bruteForceProtected": true,
+  "failureFactor": 5,
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyDigits": 6,
+  "otpPolicyPeriod": 30,
+
+  "clients": [
+    {
+      "clientId": "portal-trazabilidad",
+      "name": "Portal de trazabilidad de lotes",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "{{ secreto_oidc_portal }}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["{{ portal_url }}/*", "http://localhost:8000/*"],
+      "webOrigins": ["+"],
+      "attributes": {"post.logout.redirect.uris": "{{ portal_url }}/*"}
+    },
+    {
+      "clientId": "webmail",
+      "name": "Webmail (Roundcube)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "{{ secreto_oidc_webmail }}",
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["{{ webmail_url }}/*"],
+      "webOrigins": ["+"]
+    },
+    {
+      "clientId": "zabbix",
+      "name": "Monitoreo (Zabbix, SAML)",
+      "enabled": true,
+      "protocol": "saml",
+      "frontchannelLogout": true,
+      "redirectUris": ["{{ zabbix_url }}/*"],
+      "baseUrl": "{{ zabbix_url }}/",
+      "attributes": {
+        "saml.assertion.signature": "true",
+        "saml.server.signature": "true",
+        "saml.client.signature": "false",
+        "saml.authnstatement": "true",
+        "saml_force_name_id_format": "true",
+        "saml_name_id_format": "username",
+        "saml_signature_algorithm": "RSA_SHA256",
+        "saml_assertion_consumer_url_post": "{{ zabbix_url }}/index_sso.php?acs",
+        "saml_single_logout_service_url_redirect": "{{ zabbix_url }}/index_sso.php?sls"
+      }
+    },
+    {
+      "clientId": "verificacion",
+      "name": "Cliente técnico para pruebas automáticas (make verificar)",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true
+    }
+  ],
+
+{% if keycloak_mfa_admins %}
+  "browserFlow": "browser-raiz",
+  "authenticatorConfig": [
+    {"alias": "rol-ti", "config": {"condUserRole": "ti", "negate": "false"}}
+  ],
+  "authenticationFlows": [
+    {
+      "alias": "browser-raiz",
+      "description": "Navegador con OTP obligatorio para el rol ti",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {"authenticator": "auth-cookie", "authenticatorFlow": false, "requirement": "ALTERNATIVE", "priority": 10, "userSetupAllowed": false},
+        {"authenticatorFlow": true, "flowAlias": "browser-raiz-formulario", "requirement": "ALTERNATIVE", "priority": 20, "userSetupAllowed": false}
+      ]
+    },
+    {
+      "alias": "browser-raiz-formulario",
+      "description": "Usuario y contraseña, y OTP condicional",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {"authenticator": "auth-username-password-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false},
+        {"authenticatorFlow": true, "flowAlias": "browser-raiz-otp-ti", "requirement": "CONDITIONAL", "priority": 20, "userSetupAllowed": false}
+      ]
+    },
+    {
+      "alias": "browser-raiz-otp-ti",
+      "description": "OTP solo si el usuario tiene el rol ti",
+      "providerId": "basic-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {"authenticator": "conditional-user-role", "authenticatorConfig": "rol-ti", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 10, "userSetupAllowed": false},
+        {"authenticator": "auth-otp-form", "authenticatorFlow": false, "requirement": "REQUIRED", "priority": 20, "userSetupAllowed": true}
+      ]
+    }
+  ],
+{% endif %}
+
+  "components": {
+    "org.keycloak.storage.UserStorageProvider": [
+      {
+        "name": "ldap-litoralcafe",
+        "providerId": "ldap",
+        "subComponents": {
+          "org.keycloak.storage.ldap.mappers.LDAPStorageMapper": [
+            {"name": "username", "providerId": "user-attribute-ldap-mapper", "subComponents": {},
+             "config": {"ldap.attribute": ["uid"], "user.model.attribute": ["username"], "is.mandatory.in.ldap": ["true"], "read.only": ["true"], "always.read.value.from.ldap": ["false"]}},
+            {"name": "email", "providerId": "user-attribute-ldap-mapper", "subComponents": {},
+             "config": {"ldap.attribute": ["mail"], "user.model.attribute": ["email"], "is.mandatory.in.ldap": ["false"], "read.only": ["true"], "always.read.value.from.ldap": ["false"]}},
+            {"name": "first name", "providerId": "user-attribute-ldap-mapper", "subComponents": {},
+             "config": {"ldap.attribute": ["givenName"], "user.model.attribute": ["firstName"], "is.mandatory.in.ldap": ["true"], "read.only": ["true"], "always.read.value.from.ldap": ["true"]}},
+            {"name": "last name", "providerId": "user-attribute-ldap-mapper", "subComponents": {},
+             "config": {"ldap.attribute": ["sn"], "user.model.attribute": ["lastName"], "is.mandatory.in.ldap": ["true"], "read.only": ["true"], "always.read.value.from.ldap": ["true"]}},
+            {"name": "grupos-como-roles", "providerId": "role-ldap-mapper", "subComponents": {},
+             "config": {
+               "roles.dn": ["{{ ldap_grupos }}"],
+               "role.name.ldap.attribute": ["cn"],
+               "role.object.classes": ["groupOfNames"],
+               "membership.ldap.attribute": ["member"],
+               "membership.attribute.type": ["DN"],
+               "membership.user.ldap.attribute": ["uid"],
+               "mode": ["READ_ONLY"],
+               "user.roles.retrieve.strategy": ["LOAD_ROLES_BY_MEMBER_ATTRIBUTE"],
+               "use.realm.roles.mapping": ["true"]
+             }}
+          ]
+        },
+        "config": {
+          "enabled": ["true"],
+          "priority": ["0"],
+          "vendor": ["other"],
+          "editMode": ["READ_ONLY"],
+          "connectionUrl": ["{{ ldap_url }}"],
+          "authType": ["simple"],
+          "bindDn": ["cn=bind-keycloak,{{ ldap_servicios }}"],
+          "bindCredential": ["{{ secreto_ldap_bind_keycloak }}"],
+          "usersDn": ["{{ ldap_personas }}"],
+          "searchScope": ["2"],
+          "usernameLDAPAttribute": ["uid"],
+          "rdnLDAPAttribute": ["uid"],
+          "uuidLDAPAttribute": ["entryUUID"],
+          "userObjectClasses": ["inetOrgPerson"],
+          "importEnabled": ["true"],
+          "syncRegistrations": ["false"],
+          "trustEmail": ["true"],
+          "pagination": ["false"],
+          "connectionPooling": ["true"],
+          "useTruststoreSpi": ["never"],
+          "validatePasswordPolicy": ["false"],
+          "cachePolicy": ["DEFAULT"],
+          "fullSyncPeriod": ["-1"],
+          "changedSyncPeriod": ["-1"],
+          "batchSizeForSync": ["1000"]
+        }
+      }
+    ]
+  }
+}

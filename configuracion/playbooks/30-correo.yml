@@ -1,0 +1,10 @@
+# Persona 2 · Correo con SPF, DKIM y DMARC (ver docs/equipo/prompt-pc2.md)
+# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
+- name: Correo con SPF, DKIM y DMARC (ver docs/equipo/prompt-pc2.md)
+  hosts: correo
+  tags: [correo]
+  gather_facts: false
+  tasks:
+    - name: Pendiente de implementar
+      ansible.builtin.debug:
+        msg: "Playbook 30-correo aún sin implementar"

@@ -1,0 +1,3 @@
+base_resolver: true            # apuntar el resolvedor al DNS interno (false en gateways y nube)
+base_zona_horaria: America/Mexico_City
+base_paquetes: [chrony, curl, ca-certificates, gnupg, python3-apt, vim-tiny, htop, dnsutils, rsync]

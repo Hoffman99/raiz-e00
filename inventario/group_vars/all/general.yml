@@ -1,0 +1,41 @@
+# Variables comunes a todo el proyecto (no secretas).
+# Los secretos viven FUERA del repo en ~/.raiz/secretos.yml (ver docs/contratos.md).
+
+equipo: e00                      # cambiar por el número real de equipo (raiz-eNN)
+proyecto: raiz
+dominio: litoralcafe.mx
+zona_interna: int.litoralcafe.mx
+dominio_correo: lab.litoralcafe.mx   # subdominio de laboratorio (Ficha 6.4)
+dkim_selector: raiz2026
+
+ansible_host: "{{ ip }}"
+
+# DNS interno (servido por hq-xal-idp01)
+dns_servidor: 10.10.1.20
+dns_reenviadores: [1.1.1.1, 9.9.9.9]
+
+# Directorio (Ficha 6.5)
+ldap_url: ldap://10.10.1.20:389
+ldap_base: dc=litoralcafe,dc=mx
+ldap_admin_dn: cn=admin,dc=litoralcafe,dc=mx
+ldap_personas: ou=personas,dc=litoralcafe,dc=mx
+ldap_grupos: ou=grupos,dc=litoralcafe,dc=mx
+ldap_servicios: ou=servicios,dc=litoralcafe,dc=mx
+
+# Proveedor de identidad
+keycloak_url: http://10.10.1.20:8080
+keycloak_realm: litoralcafe
+oidc_issuer: "{{ keycloak_url }}/realms/{{ keycloak_realm }}"
+
+# Monitoreo (lo usa el rol de agente de la Persona 3)
+zabbix_servidor: 10.10.49.30
+
+# Correo para alertas (lo provee la Persona 2)
+smtp_relay: 10.10.17.20
+smtp_puerto: 25
+correo_alertas: alertas@lab.litoralcafe.mx
+correo_ti: rsolis@lab.litoralcafe.mx
+
+# Red global
+red_lab: 10.0.0.0/8
+red_tailscale: 100.64.0.0/10

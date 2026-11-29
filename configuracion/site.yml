@@ -1,0 +1,20 @@
+# Proyecto RAÍZ · configuración completa. Se ejecuta con:  make config
+# Orden: red -> identidad/DNS -> base -> servicios de cada sede -> monitoreo -> portal.
+- name: Red entre sedes (Persona 1)
+  ansible.builtin.import_playbook: playbooks/00-red.yml
+- name: Identidad y DNS (Persona 1)
+  ansible.builtin.import_playbook: playbooks/10-identidad.yml
+- name: Base común Linux (Persona 1)
+  ansible.builtin.import_playbook: playbooks/20-base.yml
+- name: Correo (Persona 2)
+  ansible.builtin.import_playbook: playbooks/30-correo.yml
+- name: Almacenamiento RAID/NAS (Persona 2)
+  ansible.builtin.import_playbook: playbooks/40-almacenamiento.yml
+- name: Windows Server 2025 / AD (Persona 3)
+  ansible.builtin.import_playbook: playbooks/50-windows.yml
+- name: Monitoreo (Persona 3)
+  ansible.builtin.import_playbook: playbooks/60-monitoreo.yml
+- name: Portal de trazabilidad en la nube (Persona 2)
+  ansible.builtin.import_playbook: playbooks/70-portal.yml
+- name: Respaldos (Persona 2)
+  ansible.builtin.import_playbook: playbooks/80-respaldos.yml

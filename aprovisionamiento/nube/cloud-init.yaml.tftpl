@@ -1,0 +1,24 @@
+#cloud-config
+# Lo aporta la Persona 1 (lado nube de la VPN). La Persona 3 lo pasa como custom_data de la VM:
+#   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
+#     tailscale_authkey = var.tailscale_authkey, llave_publica_ssh = var.llave_publica_ssh }))
+# Deja la VM lista para Ansible: usuario raiz con la llave del equipo, Tailscale anunciando
+# 10.20.1.0/24 (VPN sitio-a-nube) y Docker. SSH NO se abre a internet (solo por la VPN).
+users:
+  - name: raiz
+    groups: [sudo]
+    shell: /bin/bash
+    sudo: "ALL=(ALL) NOPASSWD:ALL"
+    ssh_authorized_keys:
+      - ${llave_publica_ssh}
+package_update: true
+packages: [curl, ca-certificates, python3]
+runcmd:
+  - curl -fsSL https://tailscale.com/install.sh | sh
+  - sysctl -w net.ipv4.ip_forward=1
+  - >-
+    tailscale up --authkey=${tailscale_authkey} --hostname=nube-app01
+    --advertise-routes=10.20.1.0/24 --advertise-tags=tag:raiz
+    --accept-routes --snat-subnet-routes=false
+  - curl -fsSL https://get.docker.com | sh
+  - usermod -aG docker raiz

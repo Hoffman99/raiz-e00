@@ -1,0 +1,8 @@
+# Configuración de gitleaks: reglas por defecto + permitir los marcadores <SECRETO> de la documentación.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Marcadores de ejemplo"
+regexes = ['''<SECRETO>''', '''PEGAR_AQUI''']
+paths = ['''inventario/llave_ansible\.pub''']

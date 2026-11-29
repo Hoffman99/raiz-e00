@@ -1,0 +1,4 @@
+- name: Recargar BIND
+  ansible.builtin.systemd:
+    name: named
+    state: reloaded

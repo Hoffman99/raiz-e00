@@ -1,0 +1,55 @@
+# DNS interno: zona int.litoralcafe.mx (todos los hosts del inventario)
+# y zona de laboratorio lab.litoralcafe.mx (MX, SPF, DKIM, DMARC del correo de la Persona 2).
+- name: Paquetes de BIND
+  ansible.builtin.apt:
+    name: [bind9, bind9-utils, openssl]
+
+- name: Obtener la llave pública DKIM a partir de la privada (secreto)
+  ansible.builtin.command: openssl pkey -pubout
+  args:
+    stdin: "{{ secreto_dkim_privada }}"
+  register: dns_dkim_pem
+  changed_when: false
+  no_log: true
+
+- name: Calcular registros de las zonas
+  ansible.builtin.set_fact:
+    dns_dkim_p: "{{ dns_dkim_pem.stdout_lines | reject('match', '-----') | join('') }}"
+    dns_hosts: "{{ groups['all'] }}"
+
+- name: Opciones de BIND
+  ansible.builtin.template:
+    src: named.conf.options.j2
+    dest: /etc/bind/named.conf.options
+    mode: "0644"
+    validate: named-checkconf %s
+  notify: Recargar BIND
+
+- name: Declaración de zonas
+  ansible.builtin.template:
+    src: named.conf.local.j2
+    dest: /etc/bind/named.conf.local
+    mode: "0644"
+  notify: Recargar BIND
+
+- name: Zona interna
+  ansible.builtin.template:
+    src: zona-int.j2
+    dest: /etc/bind/db.{{ zona_interna }}
+    mode: "0644"
+    validate: "named-checkzone {{ zona_interna }} %s"
+  notify: Recargar BIND
+
+- name: Zona de correo de laboratorio
+  ansible.builtin.template:
+    src: zona-correo.j2
+    dest: /etc/bind/db.{{ dominio_correo }}
+    mode: "0644"
+    validate: "named-checkzone {{ dominio_correo }} %s"
+  notify: Recargar BIND
+
+- name: BIND activo
+  ansible.builtin.systemd:
+    name: named
+    enabled: true
+    state: started

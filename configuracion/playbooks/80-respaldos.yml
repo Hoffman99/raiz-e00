@@ -1,0 +1,10 @@
+# Persona 2 · Respaldo de la BD del portal hacia el NAS y Azure Blob
+# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
+- name: Respaldo de la BD del portal hacia el NAS y Azure Blob
+  hosts: almacenamiento:portal
+  tags: [respaldos]
+  gather_facts: false
+  tasks:
+    - name: Pendiente de implementar
+      ansible.builtin.debug:
+        msg: "Playbook 80-respaldos aún sin implementar"

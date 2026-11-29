@@ -1,0 +1,89 @@
+# Gateway de sede: enruta su(s) /20 hacia las otras sedes y la nube por Tailscale (WireGuard).
+- name: Llave y repositorio de Tailscale
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - {src: noarmor.gpg, dest: /usr/share/keyrings/tailscale-archive-keyring.gpg}
+    - {src: tailscale-keyring.list, dest: /etc/apt/sources.list.d/tailscale.list}
+
+- name: Paquetes del gateway
+  ansible.builtin.apt:
+    name: [tailscale, nftables]
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Reenvío de paquetes IPv4
+  ansible.posix.sysctl:
+    name: net.ipv4.ip_forward
+    value: "1"
+    sysctl_file: /etc/sysctl.d/99-raiz.conf
+    reload: true
+
+- name: Regla de ajuste de MSS (MTU de Tailscale = 1280)
+  ansible.builtin.copy:
+    dest: /etc/raiz-mss.nft
+    mode: "0644"
+    content: |
+      table inet raiz_mss
+      flush table inet raiz_mss
+      table inet raiz_mss {
+        chain fwd {
+          type filter hook forward priority mangle; policy accept;
+          tcp flags syn tcp option maxseg size set rt mtu
+        }
+      }
+  notify: Recargar MSS
+
+- name: Servicio para aplicar la regla de MSS al arranque
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/raiz-mss.service
+    mode: "0644"
+    content: |
+      [Unit]
+      Description=RAIZ ajuste de MSS para el túnel
+      After=network-online.target tailscaled.service
+      [Service]
+      Type=oneshot
+      RemainAfterExit=yes
+      ExecStart=/usr/sbin/nft -f /etc/raiz-mss.nft
+      [Install]
+      WantedBy=multi-user.target
+  notify: Recargar MSS
+
+- name: Servicios activos
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: [tailscaled, raiz-mss]
+
+- name: Estado actual de Tailscale
+  ansible.builtin.command: tailscale status --json
+  register: ts_estado
+  changed_when: false
+  failed_when: false
+
+- name: Unir el gateway a la red del equipo y anunciar sus sedes
+  ansible.builtin.command: >-
+    tailscale up --reset
+    --authkey={{ secreto_tailscale_authkey }}
+    --hostname={{ inventory_hostname }}
+    --advertise-routes={{ rutas_anunciadas | join(',') }}
+    --advertise-tags={{ tailscale_tag }}
+    --accept-routes
+    --snat-subnet-routes={{ tailscale_snat | lower }}
+  no_log: true
+  changed_when: true
+  when: ts_estado.rc != 0 or (ts_estado.stdout | from_json).BackendState != 'Running'
+
+- name: Esperar a ver las rutas de las otras sedes
+  ansible.builtin.command: ip route show table 52
+  register: ts_rutas
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: "'10.' in ts_rutas.stdout"
+  failed_when: false

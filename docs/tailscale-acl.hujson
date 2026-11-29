@@ -1,0 +1,17 @@
+// Política de Tailscale del equipo RAÍZ. Pegar en: admin console > Access controls.
+// - tag:raiz lo usan los gateways y nube-app01 (llave de autenticación con esa etiqueta).
+// - autoApprovers aprueba solas las rutas de las sedes y de la nube (sin clics manuales).
+{
+  "tagOwners": {
+    "tag:raiz": ["autogroup:admin"]
+  },
+  "autoApprovers": {
+    "routes": {
+      "10.10.0.0/16": ["tag:raiz"],
+      "10.20.0.0/16": ["tag:raiz"]
+    }
+  },
+  "acls": [
+    {"action": "accept", "src": ["autogroup:member", "tag:raiz"], "dst": ["*:*"]}
+  ]
+}

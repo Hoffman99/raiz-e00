@@ -1,0 +1,85 @@
+# RAÍZ como Código · Grupo Litoral Café
+
+Infraestructura completa de Grupo Litoral Café (caso ficticio, UV · FEI · Administración Avanzada de Servicios), construida desde este repositorio con un solo comando. Los nombres, IPs y el directorio siguen la Ficha Maestra del Caso RAÍZ v2.0.
+
+```
+make up     # construye todo desde vacío: VM en las 3 PCs + nube + configuración + verificación
+make down   # destruye todo, incluida la nube
+make help   # lista de objetivos
+```
+
+## Arquitectura en una línea
+
+Tres PCs físicas (16 GB c/u) hospedan las sedes como VM de VirtualBox creadas por Vagrant. Un gateway Debian por PC une las sedes con Tailscale (WireGuard) y la nube de Azure se une igual. Ansible configura todo desde `hq-xal-ctl01`, y OpenTofu crea la nube.
+
+| PC | Anfitrión | Sedes | VM | RAM de VM |
+|---|---|---|---|---|
+| PC1 | Debian 13 | HQ-XAL | hq-xal-gw01, hq-xal-ctl01, hq-xal-idp01 (DNS, LDAP, Keycloak) | ~4.6 GB |
+| PC2 | Windows | BEN-COA, BEN-HUA | ben-coa-gw01, ben-coa-mail01, ben-coa-nas01, ben-hua-srv01 | ~3.8 GB |
+| PC3 | Windows | BEN-COR | ben-cor-gw01, ben-cor-dc01 (Windows Server 2025), ben-cor-mon01 (Zabbix) | ~6.6 GB |
+| Azure | — | NUBE | nube-app01 (portal de trazabilidad) | — |
+
+Detalle de interfaces y responsables: `docs/contratos.md`. Decisiones: `docs/adr/`.
+
+## Requisitos
+
+- PC1: Debian 13, `sudo bash scripts/bootstrap-pc1.sh` (VirtualBox, Vagrant, Tailscale, gitleaks).
+- PC2 y PC3: Windows 10/11, `scripts/bootstrap-windows.ps1` como administrador (VirtualBox, Vagrant, Git, Tailscale, OpenSSH Server).
+- Una red de Tailscale con la política `docs/tailscale-acl.hujson` y una auth key reutilizable, efímera, preaprobada y con la etiqueta `tag:raiz`.
+- Cuenta de Azure for Students.
+- Virtualización habilitada en BIOS (AMD-V) en las 3 PCs.
+
+## Preparación (una sola vez)
+
+En la PC1:
+1. `sudo bash scripts/bootstrap-pc1.sh`, cerrar sesión y volver a entrar.
+2. `sudo tailscale up --accept-routes`.
+3. `make secretos`: crea `~/.raiz/secretos.yml` y la llave del equipo, y copia la pública a `inventario/llave_ansible.pub` (esa sí se sube a Git). Pegar la auth key de Tailscale en `secreto_tailscale_authkey`.
+4. Pasar `~/.raiz/` a la Persona 2 y a la Persona 3 por un canal privado (solo la necesitan para desarrollar).
+5. Agregar en `~/.ssh/config`:
+   ```
+   Host pc2
+     HostName <nombre-de-la-PC2-en-tailscale>
+     User <usuario-de-windows-pc2>
+     IdentityFile ~/.raiz/ansible_ed25519
+   Host pc3
+     HostName <nombre-de-la-PC3-en-tailscale>
+     User <usuario-de-windows-pc3>
+     IdentityFile ~/.raiz/ansible_ed25519
+   ```
+
+En la PC2 y la PC3 (PowerShell como administrador):
+```
+Set-ExecutionPolicy -Scope Process Bypass
+.\scripts\bootstrap-windows.ps1 -Pc pc2 -RepoUrl <url-del-repo> -LlavePublica "<contenido de inventario/llave_ansible.pub>"
+```
+Iniciar sesión en Tailscale y descargar las boxes (lo indica el script).
+
+## Uso
+
+| Comando | Qué hace |
+|---|---|
+| `make prereq` | Verifica herramientas, secretos y SSH hacia PC2/PC3 |
+| `make up` | Todo desde vacío |
+| `make up PCS="pc1 pc2"` | Solo algunas PCs (hito H2) |
+| `make azure-login` | `az login` dentro de ctl01 (antes de `nube-up`) |
+| `make config LIMIT=correo TAGS=correo` | Reconfigura una parte |
+| `make verificar` | Evidencias automáticas de la sección 3 |
+| `make idempotencia` | Dos corridas seguidas, exige `changed=0` |
+| `make rebuild HOST=ben-coa-mail01` | Simulacro: destruye, reconstruye y mide el tiempo |
+| `make escanear-secretos` | gitleaks sobre todo el historial |
+| `make down` | Destruye todo (incluida la nube) |
+
+## Variables a definir
+
+- `inventario/group_vars/all/general.yml`: `equipo` (número real, `eNN`).
+- `inventario/group_vars/all/aplicaciones.yml`: `portal_url` (lo pone la Persona 3 cuando exista la IP pública).
+- Variables de entorno opcionales: `RAIZ_BOX_DEBIAN`, `RAIZ_BOX_WINDOWS`, `RAIZ_SATA`.
+
+## Tiempos esperados
+
+Por medir en el ensayo de la semana 3 (se registran en `docs/runbook.md`).
+
+## Secretos
+
+Ningún secreto vive en el repositorio ni en su historial. Todo sale de `~/.raiz/` (ver `docs/contratos.md`, sección 3). El estado de OpenTofu se ignora en Git porque contiene secretos.

@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# Envoltura de OpenTofu para la nube (se ejecuta en hq-xal-ctl01).
+# Pasa a OpenTofu, como variables de entorno TF_VAR_*, lo que necesita de los secretos,
+# sin escribirlo en ningún archivo del repo. Requiere 'az login' previo.
+# Uso: bash scripts/tofu.sh apply|destroy|plan|output
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+for s in /secretos/secretos.yml "$HOME/.raiz/secretos.yml"; do
+  [ -f "$s" ] && SECRETOS="$s" && break
+done
+: "${SECRETOS:?No encuentro secretos.yml}"
+leer() { python3 -c "import yaml,sys; print(yaml.safe_load(open('$SECRETOS'))['$1'])"; }
+export TF_VAR_tailscale_authkey="$(leer secreto_tailscale_authkey)"
+export TF_VAR_portal_db_password="$(leer secreto_portal_db)"
+export TF_VAR_llave_publica_ssh="$(cat "$REPO/inventario/llave_ansible.pub")"
+export TF_VAR_equipo="$(python3 -c "import yaml; print(yaml.safe_load(open('$REPO/inventario/group_vars/all/general.yml'))['equipo'])")"
+cd "$REPO/aprovisionamiento/nube"
+tofu init -input=false >/dev/null
+case "${1:-plan}" in
+  apply)   tofu apply -auto-approve -input=false ;;
+  destroy) tofu destroy -auto-approve -input=false ;;
+  *)       tofu "$@" ;;
+esac

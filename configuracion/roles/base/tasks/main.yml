@@ -1,0 +1,50 @@
+# Configuración común de todos los Linux.
+- name: Nombre de host
+  ansible.builtin.hostname:
+    name: "{{ inventory_hostname }}"
+
+- name: Nombre completo en /etc/hosts
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    regexp: '^127\.0\.1\.1'
+    line: "127.0.1.1 {{ inventory_hostname }}.{{ zona_interna }} {{ inventory_hostname }}"
+
+- name: Zona horaria
+  community.general.timezone:
+    name: "{{ base_zona_horaria }}"
+
+- name: Paquetes base
+  ansible.builtin.apt:
+    name: "{{ base_paquetes }}"
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Detectar cliente DHCP
+  ansible.builtin.stat:
+    path: "{{ item }}"
+  loop: [/etc/dhcpcd.conf, /etc/dhcp/dhclient.conf]
+  register: base_dhcp
+
+- name: Evitar que dhcpcd sobrescriba el resolvedor
+  ansible.builtin.lineinfile:
+    path: /etc/dhcpcd.conf
+    line: nohook resolv.conf
+  when: base_resolver and base_dhcp.results[0].stat.exists
+
+- name: Evitar que dhclient sobrescriba el resolvedor
+  ansible.builtin.lineinfile:
+    path: /etc/dhcp/dhclient.conf
+    line: "supersede domain-name-servers {{ resolver_primario }};"
+  when: base_resolver and base_dhcp.results[1].stat.exists
+
+- name: Resolvedor DNS interno
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf
+    mode: "0644"
+    content: |
+      # Gestionado por Ansible (rol base)
+      search {{ zona_interna }}
+      nameserver {{ resolver_primario }}
+      nameserver 10.0.2.3
+      options timeout:2 attempts:2
+  when: base_resolver

@@ -1,0 +1,20 @@
+{% set mail_ip = hostvars[groups['correo'][0]].ip %}
+{% set dkim_partes = dns_dkim_p | batch(200) | map('join') | list %}
+{% set ns = namespace(r=[]) %}
+{% set ns.r = [
+  '@ IN NS hq-xal-idp01.' ~ zona_interna ~ '.',
+  '@ IN MX 10 mail.' ~ dominio_correo ~ '.',
+  'mail IN A ' ~ mail_ip,
+  '@ IN TXT "v=spf1 mx ip4:' ~ mail_ip ~ ' -all"',
+  '_dmarc IN TXT "v=DMARC1; p=quarantine; adkim=s; aspf=s; rua=mailto:dmarc@' ~ dominio_correo ~ '"',
+  dkim_selector ~ '._domainkey IN TXT ( "v=DKIM1; k=rsa; " "' ~ (dkim_partes | join('" "')) ~ '" )',
+] %}
+{% for x in dns_registros_extra_correo %}{% set ns.r = ns.r + [x.nombre ~ ' IN ' ~ x.tipo ~ ' ' ~ x.valor] %}{% endfor %}
+; Gestionado por Ansible (rol dns) - zona {{ dominio_correo }}
+$TTL 300
+@ IN SOA hq-xal-idp01.{{ zona_interna }}. ti.{{ dominio }}. (
+    {{ (ns.r | join('\n') | hash('sha1'))[:7] | int(base=16) }} ; serial
+    3600 600 604800 300 )
+{% for linea in ns.r %}
+{{ linea }}
+{% endfor %}

@@ -1,0 +1,4 @@
+// Gestionado por Ansible (rol dns)
+zone "{{ zona_interna }}" { type primary; file "/etc/bind/db.{{ zona_interna }}"; };
+zone "{{ dominio_correo }}" { type primary; file "/etc/bind/db.{{ dominio_correo }}"; };
+zone "{{ dns_zona_ad }}" { type forward; forward only; forwarders { {{ dns_ad_servidor }}; }; };

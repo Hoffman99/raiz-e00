@@ -1,0 +1,7 @@
+# Persona 1 · Configuración común de todos los Linux del laboratorio.
+# El agente de Zabbix NO va aquí: la Persona 3 lo aplica en 60-monitoreo.yml a hosts: linux:windows.
+- name: Base común
+  hosts: linux:!gateways:!identidad:!nube
+  tags: [base]
+  roles:
+    - base

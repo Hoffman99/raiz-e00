@@ -1,0 +1,3 @@
+# nube-app01 la crea OpenTofu (Persona 3). Contrato: usuario "raiz" con la llave
+# pública del equipo (inventario/llave_ansible.pub) y Tailscale instalado por cloud-init.
+ansible_user: raiz

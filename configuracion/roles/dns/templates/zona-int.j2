@@ -1,0 +1,16 @@
+{# El serial se deriva del contenido: solo cambia si cambian los registros (idempotente) #}
+{% set ns = namespace(r=[]) %}
+{% for h in dns_hosts | sort %}{% if hostvars[h].ip is defined %}
+{% set ns.r = ns.r + [h ~ ' IN A ' ~ hostvars[h].ip] %}
+{% for a in hostvars[h].alias_dns | default([]) %}{% set ns.r = ns.r + [a ~ ' IN CNAME ' ~ h] %}{% endfor %}
+{% endif %}{% endfor %}
+{% for x in dns_registros_extra_int %}{% set ns.r = ns.r + [x.nombre ~ ' IN ' ~ x.tipo ~ ' ' ~ x.valor] %}{% endfor %}
+; Gestionado por Ansible (rol dns) - zona {{ zona_interna }}
+$TTL 300
+@ IN SOA hq-xal-idp01.{{ zona_interna }}. ti.{{ dominio }}. (
+    {{ (ns.r | join('\n') | hash('sha1'))[:7] | int(base=16) }} ; serial
+    3600 600 604800 300 )
+@ IN NS hq-xal-idp01.{{ zona_interna }}.
+{% for linea in ns.r %}
+{{ linea }}
+{% endfor %}

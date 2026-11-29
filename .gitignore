@@ -1,0 +1,24 @@
+# Estado y artefactos locales
+.vagrant/
+.raiz-pc
+*.retry
+__pycache__/
+# OpenTofu / Terraform: el estado contiene secretos
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+.terraform.lock.hcl.bak
+crash.log
+# Secretos: nunca en el repo
+secretos.yml
+*.pem
+*.key
+id_*
+*_ed25519
+!inventario/llave_ansible.pub
+.env
+*.vault
+# Resultados de pruebas
+pruebas/carga/resultados/

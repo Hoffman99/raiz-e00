@@ -1,0 +1,8 @@
+dns_acl_clientes: [127.0.0.0/8, 10.0.0.0/8, 100.64.0.0/10]
+# Registros extra (cualquier persona puede agregar aquí, p. ej. P2 para el portal):
+#   - {nombre: algo, tipo: CNAME, valor: hq-xal-idp01}
+dns_registros_extra_int: []
+dns_registros_extra_correo: []
+# Zona de Active Directory (BEN-COR, Persona 3): se reenvía al controlador de dominio
+dns_zona_ad: ad.litoralcafe.mx
+dns_ad_servidor: 10.10.49.10

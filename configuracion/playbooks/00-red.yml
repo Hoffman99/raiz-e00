@@ -1,0 +1,8 @@
+# Persona 1 · Gateways de sede unidos por Tailscale (WireGuard).
+- name: Gateways de sede
+  hosts: gateways
+  tags: [red]
+  roles:
+    - role: base
+      vars: {base_resolver: false}
+    - gateway

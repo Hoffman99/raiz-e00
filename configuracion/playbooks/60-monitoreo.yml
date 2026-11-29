@@ -1,0 +1,10 @@
+# Persona 3 · Zabbix con registro automático y alertas por correo
+# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
+- name: Zabbix con registro automático y alertas por correo
+  hosts: monitoreo
+  tags: [monitoreo]
+  gather_facts: false
+  tasks:
+    - name: Pendiente de implementar
+      ansible.builtin.debug:
+        msg: "Playbook 60-monitoreo aún sin implementar"

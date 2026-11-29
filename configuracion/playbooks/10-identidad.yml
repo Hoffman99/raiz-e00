@@ -1,0 +1,10 @@
+# Persona 1 · DNS interno, directorio LDAP y proveedor de identidad (Keycloak).
+- name: Identidad y DNS en hq-xal-idp01
+  hosts: identidad
+  tags: [identidad]
+  roles:
+    - base
+    - {role: dns, tags: [dns]}
+    - {role: ldap, tags: [ldap]}
+    - {role: docker, tags: [docker]}
+    - {role: keycloak, tags: [keycloak]}

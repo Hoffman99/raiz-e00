@@ -1,0 +1,6 @@
+# Finales de línea LF para todo: las PCs con Windows clonan el repo y lo montan en VM Linux.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.png binary
+*.jpg binary
+*.pdf binary

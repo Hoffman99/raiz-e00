@@ -1,0 +1,5 @@
+- name: Recargar MSS
+  ansible.builtin.systemd:
+    name: raiz-mss
+    state: restarted
+    daemon_reload: true

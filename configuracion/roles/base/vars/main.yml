@@ -1,0 +1,1 @@
+resolver_primario: "{{ '127.0.0.1' if inventory_hostname in groups['identidad'] else dns_servidor }}"

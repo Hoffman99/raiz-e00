@@ -1,0 +1,24 @@
+# Directorio de Grupo Litoral Café (Ficha Maestra 6.5)
+ldap_ous_sede: [xalapa, coatepec, huatusco, cordoba, itinerantes, temporales]
+
+# Usuarios de prueba creados por código. Contraseña común: secreto_usuarios_prueba.
+# uid = inicial + primer apellido. Temporales: prefijo tmp- y expiración a fin de febrero.
+ldap_usuarios:
+  - {uid: rsolis,    nombre: Renata, apellido: Solis,   ou: xalapa,      uidn: 10001}
+  - {uid: imendoza,  nombre: Ivan,   apellido: Mendoza, ou: coatepec,    uidn: 10002}
+  - {uid: preyes,    nombre: Paola,  apellido: Reyes,   ou: huatusco,    uidn: 10003}
+  - {uid: turibe,    nombre: Tomas,  apellido: Uribe,   ou: cordoba,     uidn: 10004}
+  - {uid: lgarcia,   nombre: Luis,   apellido: Garcia,  ou: itinerantes, uidn: 10005}
+  - {uid: tmp-jlopez, nombre: Juan,  apellido: Lopez,   ou: temporales,  uidn: 10101, expira_dias: 20877}  # 2027-02-28
+
+ldap_grupos_def:
+  - {cn: ti,                  miembros: [rsolis]}
+  - {cn: calidad-exportacion, miembros: [turibe, preyes]}
+  - {cn: planta-xalapa,       miembros: [rsolis]}
+  - {cn: planta-coatepec,     miembros: [imendoza]}
+  - {cn: planta-huatusco,     miembros: [preyes, tmp-jlopez]}
+  - {cn: planta-cordoba,      miembros: [turibe]}
+  - {cn: itinerantes,         miembros: [lgarcia]}
+
+# Cuentas técnicas de solo lectura (bind) por aplicación -> secreto_ldap_bind_<nombre>
+ldap_cuentas_servicio: [keycloak, correo, nas, zabbix]

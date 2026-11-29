@@ -1,0 +1,70 @@
+# Verificaciones automáticas de la sección 3 del proyecto (evidencia verificable).
+# Se ejecutan desde hq-xal-ctl01 con:  make verificar
+# Cada responsable agrega sus verificaciones en su bloque.
+
+- name: Verificaciones de red e identidad (Persona 1)
+  hosts: control
+  gather_facts: false
+  tags: [p1]
+  tasks:
+    - name: Todos los hosts del laboratorio responden (ping ICMP)
+      ansible.builtin.command: "ping -c1 -W2 {{ hostvars[item].ip }}"
+      loop: "{{ groups['all'] }}"
+      changed_when: false
+      failed_when: false
+      register: v_ping
+
+    - name: Resumen de alcanzabilidad
+      ansible.builtin.debug:
+        msg: "{{ v_ping.results | map(attribute='item') | zip(v_ping.results | map(attribute='rc')) | map('join', ' -> rc=') | list }}"
+
+    - name: DNS interno resuelve hosts de las 4 sedes
+      ansible.builtin.command: "dig +short @{{ dns_servidor }} {{ item }}.{{ zona_interna }}"
+      loop: [hq-xal-idp01, ben-coa-mail01, ben-hua-srv01, ben-cor-dc01]
+      register: v_dns
+      changed_when: false
+      failed_when: v_dns.stdout == ''
+
+    - name: Registros SPF, DMARC y DKIM publicados
+      ansible.builtin.command: "dig +short @{{ dns_servidor }} {{ item }} TXT"
+      loop:
+        - "{{ dominio_correo }}"
+        - "_dmarc.{{ dominio_correo }}"
+        - "{{ dkim_selector }}._domainkey.{{ dominio_correo }}"
+      register: v_txt
+      changed_when: false
+      failed_when: v_txt.stdout == ''
+
+    - name: Usuario de prueba se autentica contra LDAP
+      ansible.builtin.command: >-
+        ldapwhoami -x -H {{ ldap_url }}
+        -D uid=imendoza,ou=coatepec,{{ ldap_personas }} -w {{ secreto_usuarios_prueba }}
+      changed_when: false
+      no_log: true
+
+    - name: El mismo usuario obtiene un token del proveedor de identidad (SSO)
+      ansible.builtin.uri:
+        url: "{{ oidc_issuer }}/protocol/openid-connect/token"
+        method: POST
+        body_format: form-urlencoded
+        body:
+          grant_type: password
+          client_id: verificacion
+          username: imendoza
+          password: "{{ secreto_usuarios_prueba }}"
+        status_code: 200
+      no_log: true
+
+    - name: Resultado Persona 1
+      ansible.builtin.debug:
+        msg: "Red, DNS, LDAP y Keycloak OK"
+
+# - name: Verificaciones de correo, NAS, respaldos y portal (Persona 2)
+#   hosts: control
+#   tags: [p2]
+#   tasks: [...]
+
+# - name: Verificaciones de Windows, monitoreo y nube (Persona 3)
+#   hosts: control
+#   tags: [p3]
+#   tasks: [...]

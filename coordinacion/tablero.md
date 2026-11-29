@@ -1,0 +1,52 @@
+# Tablero de tareas
+
+Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
+Última actualización: 2026-11-29 15:20 (COORD).
+
+## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
+
+| ID | Tarea | Responsable | Estado | Depende de | Notas |
+|---|---|---|---|---|---|
+| P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | pendiente | — | Manual en la consola de Tailscale |
+| P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | en curso | — | Faltan usuarios de GitHub de P2 y P3 |
+| P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | pendiente | — | Instala gitleaks |
+| P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | pendiente | P1-01, P1-03 | Rama `p1/llave-publica` |
+| P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | pendiente | P1-04 | Desbloquea P2-02 y P3-02 |
+| P1-06 | `vagrant up` (PC1) y `make control` | P1 | pendiente | P1-03, P1-09 | |
+| P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | pendiente | P1-06 | Desbloquea integración de P2 y P3 |
+| P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
+| P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | pendiente | P1-03 | Si no existen: `RAIZ_BOX_DEBIAN`, `RAIZ_BOX_WINDOWS` |
+| P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | pendiente | P1-09 | Lo necesita P2-04 (discos del NAS) |
+| P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | pendiente | P1-07 | Plan B: `keycloak_mfa_admins: false` |
+| P1-12 | Idempotencia de `ldap_attrs` con `olcAccess` | P1 | pendiente | P1-07 | |
+| P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | pendiente | P1-07, P2-02, P3-02 | |
+| P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | pendiente | — | Pregunta abierta en `p1.md` |
+| P1-15 | Revisar PR de P2 (revisión cruzada) | P1 / COORD | pendiente | — | Continuo |
+| P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | pendiente | todas | Al final del día |
+| P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | pendiente | P1-07 | |
+
+## Persona 2 (BEN-COA + BEN-HUA, correo, NAS, portal, respaldos, carga)
+
+| ID | Tarea | Responsable | Estado | Depende de | Notas |
+|---|---|---|---|---|---|
+| P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | pendiente | P1-01, P1-02 | |
+| P2-02 | `vagrant box add bento/debian-13`, `vagrant up` y `preparar-control.sh minimo` en `ben-coa-gw01` | P2 | pendiente | P2-01, P1-05 | |
+| P2-03 | Correo (`30-correo.yml`): Postfix, Dovecot con LDAP (`bind-correo`), OpenDKIM `raiz2026`, relay 10/8 y 100.64/10, buzón `alertas@`, bloque P2 de `verificar.yml` | P2 | pendiente | P2-02, P1-07 | Rama `p2/correo`. Se puede escribir antes de P1-07 |
+| P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | pendiente | P2-02, P1-10 | Rama `p2/nas`. Desbloquea P3-04 (montaje Windows) |
+| P2-05 | Portal (`contenedores/portal/`, `70-portal.yml`): Flask/FastAPI + PostgreSQL, OIDC, `/salud`, Caddy 443 | P2 | pendiente | P1-07, P3-03 | Rama `p2/portal`. La imagen se puede hacer antes |
+| P2-06 | Respaldos (`80-respaldos.yml`): restic al NAS y a Azure Blob, timer, restauración probada | P2 | pendiente | P2-04, P2-05, P3-03 | Rama `p2/respaldos` |
+| P2-07 | Carga (`pruebas/carga/`): k6 `portal.js`, `ejecutar.sh`, `docs/informe-rendimiento.md` | P2 | pendiente | P2-05, P3-05 | |
+| P2-08 | `docs/adr/ADR-005-contenedores.md`, filas en `runbook.md` y `declaracion-ia.md` | P2 | pendiente | P2-03 | |
+| P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | pendiente | — | Continuo |
+
+## Persona 3 (BEN-COR + nube, Windows, Zabbix)
+
+| ID | Tarea | Responsable | Estado | Depende de | Notas |
+|---|---|---|---|---|---|
+| P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | pendiente | P1-01, P1-02 | La box de Windows pesa varios GB: empezar ya |
+| P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | pendiente | P3-01, P1-05 | |
+| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | pendiente | P3-02 | Rama `p3/nube`. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
+| P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | pendiente | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
+| P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
+| P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | pendiente | P3-03 | |
+| P3-07 | Revisar PR de P1 (revisión cruzada) | P3 | pendiente | — | Continuo |

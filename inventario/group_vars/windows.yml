@@ -1,0 +1,9 @@
+# Conexión WinRM al nodo Windows Server 2025 (Persona 3).
+# La box trae vagrant/vagrant; la Persona 3 puede cambiarlo a secreto_windows_admin.
+ansible_connection: winrm
+ansible_port: 5985
+ansible_winrm_transport: ntlm
+ansible_winrm_server_cert_validation: ignore
+ansible_user: vagrant
+ansible_password: "{{ secreto_windows_vagrant | default('vagrant') }}"
+ansible_become: false

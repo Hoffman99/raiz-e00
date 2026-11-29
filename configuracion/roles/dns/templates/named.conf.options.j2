@@ -1,0 +1,14 @@
+// Gestionado por Ansible (rol dns)
+acl clientes_raiz { {% for r in dns_acl_clientes %}{{ r }}; {% endfor %}};
+options {
+    directory "/var/cache/bind";
+    listen-on { any; };
+    listen-on-v6 { none; };
+    allow-query { clientes_raiz; };
+    recursion yes;
+    allow-recursion { clientes_raiz; };
+    forwarders { {% for f in dns_reenviadores %}{{ f }}; {% endfor %}};
+    dnssec-validation auto;
+    validate-except { "{{ dns_zona_ad }}"; };
+    version "no disponible";
+};

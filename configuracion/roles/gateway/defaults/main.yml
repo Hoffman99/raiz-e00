@@ -1,0 +1,2 @@
+tailscale_tag: tag:raiz
+tailscale_snat: false        # sin SNAT: los hosts ven la IP real de origen (útil para Zabbix y logs)

@@ -1,0 +1,53 @@
+# Keycloak (contenedor) + PostgreSQL (contenedor), realm litoralcafe importado desde código.
+# El realm se importa al primer arranque; si cambia la plantilla, se recrea el contenedor
+# y la base (el realm es "inmutable": la fuente de verdad es este repositorio).
+- name: Directorios
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0750"
+  loop: ["{{ keycloak_dir }}", "{{ keycloak_dir }}/import"]
+
+- name: Variables de entorno (secretos, solo en el servidor)
+  ansible.builtin.template:
+    src: env.j2
+    dest: "{{ keycloak_dir }}/.env"
+    mode: "0600"
+  no_log: true
+
+- name: Definición de contenedores
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ keycloak_dir }}/compose.yml"
+    mode: "0640"
+
+- name: Realm litoralcafe (clientes OIDC/SAML, federación LDAP, MFA)
+  ansible.builtin.template:
+    src: realm-litoralcafe.json.j2
+    dest: "{{ keycloak_dir }}/import/realm-litoralcafe.json"
+    mode: "0644"
+  register: keycloak_realm
+  no_log: true
+
+- name: Si cambió el realm, recrear Keycloak y su base para reimportarlo
+  community.docker.docker_compose_v2:
+    project_src: "{{ keycloak_dir }}"
+    state: absent
+    remove_volumes: true
+  when: keycloak_realm.changed
+
+- name: Contenedores arriba
+  community.docker.docker_compose_v2:
+    project_src: "{{ keycloak_dir }}"
+    state: present
+    wait: true
+    wait_timeout: 300
+
+- name: Esperar a que el realm responda
+  ansible.builtin.uri:
+    url: "{{ oidc_issuer }}/.well-known/openid-configuration"
+    status_code: 200
+  register: keycloak_ok
+  retries: 40
+  delay: 6
+  until: keycloak_ok.status == 200

@@ -1,0 +1,144 @@
+# OpenLDAP (slapd) con la estructura de la Ficha 6.5. Idempotente.
+- name: Preconfigurar slapd (dominio y contraseña de admin)
+  ansible.builtin.debconf:
+    name: slapd
+    question: "{{ item.q }}"
+    vtype: "{{ item.t }}"
+    value: "{{ item.v }}"
+  loop:
+    - {q: slapd/domain, t: string, v: "{{ dominio }}"}
+    - {q: shared/organization, t: string, v: "Grupo Litoral Cafe"}
+    - {q: slapd/password1, t: password, v: "{{ secreto_ldap_admin }}"}
+    - {q: slapd/password2, t: password, v: "{{ secreto_ldap_admin }}"}
+    - {q: slapd/no_configuration, t: boolean, v: "false"}
+  no_log: true
+  changed_when: false
+
+- name: Paquetes de OpenLDAP
+  ansible.builtin.apt:
+    name: [slapd, ldap-utils, python3-ldap]
+
+- name: Servicio slapd activo
+  ansible.builtin.systemd:
+    name: slapd
+    enabled: true
+    state: started
+
+- name: ACL - sin lectura anónima, contraseñas protegidas
+  community.general.ldap_attrs:
+    dn: "olcDatabase={1}mdb,cn=config"
+    server_uri: ldapi:///
+    attributes:
+      olcAccess:
+        - >-
+          to attrs=userPassword,shadowLastChange
+          by self write by anonymous auth by dn.exact="{{ ldap_admin_dn }}" write by * none
+        - >-
+          to dn.base="" by * read
+        - >-
+          to * by dn.exact="{{ ldap_admin_dn }}" write by self read
+          by dn.children="{{ ldap_servicios }}" read by users read by * none
+    state: exact
+    ordered: true
+
+- name: Unidades organizativas raíz
+  community.general.ldap_entry:
+    dn: "{{ item }}"
+    objectClass: [organizationalUnit]
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: ["{{ ldap_personas }}", "{{ ldap_grupos }}", "{{ ldap_servicios }}"]
+
+- name: Unidades organizativas por sede
+  community.general.ldap_entry:
+    dn: "ou={{ item }},{{ ldap_personas }}"
+    objectClass: [organizationalUnit]
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_ous_sede }}"
+
+- name: Usuarios
+  community.general.ldap_entry:
+    dn: "uid={{ item.uid }},ou={{ item.ou }},{{ ldap_personas }}"
+    objectClass: [inetOrgPerson, posixAccount, shadowAccount]
+    attributes: "{{ base | combine({'shadowExpire': item.expira_dias | string}) if item.expira_dias is defined else base }}"
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_usuarios }}"
+  loop_control: {label: "{{ item.uid }}"}
+  vars:
+    base:
+      uid: "{{ item.uid }}"
+      cn: "{{ item.nombre }} {{ item.apellido }}"
+      givenName: "{{ item.nombre }}"
+      sn: "{{ item.apellido }}"
+      mail: "{{ item.uid }}@{{ dominio_correo }}"
+      uidNumber: "{{ item.uidn | string }}"
+      gidNumber: "10000"
+      homeDirectory: "/home/{{ item.uid }}"
+      loginShell: /bin/bash
+      userPassword: "{CRYPT}x"
+
+- name: Contraseñas de usuarios (hash SSHA vía operación extendida)
+  community.general.ldap_passwd:
+    dn: "uid={{ item.uid }},ou={{ item.ou }},{{ ldap_personas }}"
+    passwd: "{{ secreto_usuarios_prueba }}"
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_usuarios }}"
+  loop_control: {label: "{{ item.uid }}"}
+  no_log: true
+
+- name: Grupos
+  community.general.ldap_entry:
+    dn: "cn={{ item.cn }},{{ ldap_grupos }}"
+    objectClass: [groupOfNames]
+    attributes:
+      member: "{{ dn_miembros }}"
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_grupos_def }}"
+  loop_control: {label: "{{ item.cn }}"}
+  vars: &miembros
+    dn_miembros: >-
+      {{ item.miembros | zip(item.miembros | map('extract', ldap_ou_de)) | map('join', ',ou=')
+         | map('regex_replace', '^', 'uid=') | map('regex_replace', '$', ',' ~ ldap_personas) | list }}
+
+- name: Membresías exactas de los grupos
+  community.general.ldap_attrs:
+    dn: "cn={{ item.cn }},{{ ldap_grupos }}"
+    attributes:
+      member: "{{ dn_miembros }}"
+    state: exact
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_grupos_def }}"
+  loop_control: {label: "{{ item.cn }}"}
+  vars: *miembros
+
+- name: Cuentas técnicas (bind) por aplicación
+  community.general.ldap_entry:
+    dn: "cn=bind-{{ item }},{{ ldap_servicios }}"
+    objectClass: [organizationalRole, simpleSecurityObject]
+    attributes:
+      userPassword: "{CRYPT}x"
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_cuentas_servicio }}"
+
+- name: Contraseñas de cuentas técnicas
+  community.general.ldap_passwd:
+    dn: "cn=bind-{{ item }},{{ ldap_servicios }}"
+    passwd: "{{ lookup('ansible.builtin.vars', 'secreto_ldap_bind_' ~ item) }}"
+    server_uri: ldap://127.0.0.1
+    bind_dn: "{{ ldap_admin_dn }}"
+    bind_pw: "{{ secreto_ldap_admin }}"
+  loop: "{{ ldap_cuentas_servicio }}"
+  no_log: true
