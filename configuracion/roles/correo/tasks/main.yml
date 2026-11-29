@@ -80,6 +80,22 @@
     mode: '0644'
   notify: Reiniciar Postfix
 
+- name: Habilitar submission autenticado con STARTTLS obligatorio
+  ansible.builtin.blockinfile:
+    path: /etc/postfix/master.cf
+    marker: '# {mark} RAIZ submission'
+    block: |
+      submission inet n - y - - smtpd
+        -o syslog_name=postfix/submission
+        -o smtpd_tls_security_level=encrypt
+        -o smtpd_tls_auth_only=yes
+        -o smtpd_sasl_auth_enable=yes
+        -o smtpd_sasl_type=dovecot
+        -o smtpd_sasl_path=private/auth
+        -o smtpd_sasl_security_options=noanonymous
+        -o smtpd_relay_restrictions=permit_sasl_authenticated,reject
+  notify: Reiniciar Postfix
+
 - name: Configurar Dovecot y su cuenta local de alertas
   ansible.builtin.template:
     src: "{{ item.src }}.j2"

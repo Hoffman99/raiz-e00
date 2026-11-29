@@ -87,9 +87,9 @@
           tls = ssl.create_default_context(cafile='/etc/ssl/certs/ssl-cert-snakeoil.pem')
           # El certificado local de laboratorio se valida contra el archivo de la VM.
           tls.check_hostname = False
-          for remitente, destino, clave in (
-              (cuenta_ldap, cuenta_alertas, clave_alertas),
-              (cuenta_alertas, cuenta_ldap, clave_ldap),
+          for remitente, destino, clave, puerto in (
+              (cuenta_ldap, cuenta_alertas, clave_alertas, 587),
+              (cuenta_alertas, cuenta_ldap, clave_ldap, 25),
           ):
               mensaje = EmailMessage(policy=email.policy.SMTP)
               mensaje['From'] = remitente
@@ -98,7 +98,13 @@
               identificador = make_msgid(domain=dominio)
               mensaje['Message-ID'] = identificador
               mensaje.set_content('Prueba automatica del correo firmado.')
-              with smtplib.SMTP(servidor, 25, timeout=15) as smtp:
+              with smtplib.SMTP(servidor, puerto, timeout=15) as smtp:
+                  if puerto == 587:
+                      smtp.ehlo()
+                      if smtp.has_extn('auth'):
+                          raise RuntimeError('Submission anunció AUTH antes de STARTTLS')
+                      smtp.starttls(context=tls)
+                      smtp.login(remitente, clave_ldap)
                   smtp.send_message(mensaje)
 
               with imaplib.IMAP4_SSL('127.0.0.1', 993, ssl_context=tls, timeout=15) as imap:
@@ -119,7 +125,7 @@
 
     - name: Mostrar el resultado de la verificación del correo
       ansible.builtin.debug:
-        msg: "Envío SMTP, recepción IMAPS y firma DKIM verificados en ambos sentidos"
+        msg: "Envío SMTP y submission TLS/SASL, recepción IMAPS y firma DKIM verificados"
 
 
 # - name: Verificaciones de Windows, monitoreo y nube (Persona 3)

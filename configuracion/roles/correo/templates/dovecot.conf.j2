@@ -31,6 +31,12 @@ userdb ldap {
     user = %{ldap:mail}
   }
 }
+service auth {
+  unix_listener /var/spool/postfix/private/auth {
+    mode = 0600
+    user = postfix
+  }
+}
 service lmtp {
   unix_listener /var/spool/postfix/private/dovecot-lmtp {
     mode = 0600
