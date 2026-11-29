@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 18:05 (COORD).
+Última actualización: 2026-11-29 18:30 (COORD).
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
@@ -11,7 +11,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | hecha | — | Repo público. Sin protección de main por decisión de Raúl (regla por acuerdo, COORD vigila). Colaboradores: western1258 (P3) y kevinmaar (P2) |
 | P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
 | P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | hecha | P1-01, P1-03 | PR #1 fusionado (aprobó P3). Auth key ya en secretos.yml |
-| P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | hecha | P1-04 | Desbloquea P2-02 y P3-02 |
+| P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | en curso | P1-04 | P3 no encuentra la copia (ver p1.md) |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | hecha | P1-03, P1-09 | |
 | P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | hecha | P1-06 | PR #2 (5 correcciones). `make verificar`: Red, DNS, LDAP y Keycloak OK; 2a corrida changed=0. PR #2 fusionado (aprobó P3) |
 | P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
@@ -29,9 +29,9 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 
 | ID | Tarea | Responsable | Estado | Depende de | Notas |
 |---|---|---|---|---|---|
-| P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | pendiente | P1-01, P1-02 | Tailscale: `asus-tuf-gaming` |
+| P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | en curso | P1-01, P1-02 | Tailscale: `asus-tuf-gaming` |
 | P2-02 | `vagrant box add bento/debian-13`, `vagrant up` y `preparar-control.sh minimo` en `ben-coa-gw01` | P2 | pendiente | P2-01, P1-05 | |
-| P2-03 | Correo (`30-correo.yml`): Postfix, Dovecot con LDAP (`bind-correo`), OpenDKIM `raiz2026`, relay 10/8 y 100.64/10, buzón `alertas@`, bloque P2 de `verificar.yml` | P2 | pendiente | P2-02, P1-07 | Rama `p2/correo`. Se puede escribir antes de P1-07 |
+| P2-03 | Correo (`30-correo.yml`): Postfix, Dovecot con LDAP (`bind-correo`), OpenDKIM `raiz2026`, relay 10/8 y 100.64/10, buzón `alertas@`, bloque P2 de `verificar.yml` | P2 | en curso | P2-02, P1-07 | Rama `p2/correo`. Se puede escribir antes de P1-07 |
 | P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | pendiente | P2-02, P1-10 | Rama `p2/nas`. Desbloquea P3-04 (montaje Windows) |
 | P2-05 | Portal (`contenedores/portal/`, `70-portal.yml`): Flask/FastAPI + PostgreSQL, OIDC, `/salud`, Caddy 443 | P2 | pendiente | P1-07, P3-03 | Rama `p2/portal`. La imagen se puede hacer antes |
 | P2-06 | Respaldos (`80-respaldos.yml`): restic al NAS y a Azure Blob, timer, restauración probada | P2 | pendiente | P2-04, P2-05, P3-03 | Rama `p2/respaldos` |
@@ -45,7 +45,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 |---|---|---|---|---|---|
 | P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | en curso | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | pendiente | P3-01, P1-05 | |
-| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | en curso | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. Depende de PR #4 (ARM_SUBSCRIPTION_ID). Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
+| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | en curso | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. Depende de PR #4; faltan expira y presupuesto (p1.md). Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
 | P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | pendiente | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
 | P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
 | P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | pendiente | P3-03 | |
