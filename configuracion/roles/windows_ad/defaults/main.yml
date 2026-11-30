@@ -1,0 +1,5 @@
+windows_ad_dominio: ad.litoralcafe.mx
+windows_ad_netbios: LITORAL
+windows_ad_base_dn: "{{ 'DC=' ~ (windows_ad_dominio.split('.') | join(',DC=')) }}"
+windows_ad_admin: 'Administrator'
+windows_ad_unidades: [xalapa, coatepec, huatusco, cordoba, itinerantes, temporales]

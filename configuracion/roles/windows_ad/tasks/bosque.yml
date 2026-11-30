@@ -1,0 +1,44 @@
+- name: Consultar el estado de pertenencia del servidor
+  ansible.windows.win_powershell:
+    script: |
+      $Ansible.Changed = $false
+      $Ansible.Result = (Get-CimInstance Win32_ComputerSystem).PartOfDomain
+  register: windows_ad_pertenece
+
+- name: Proteger un dominio existente ante credenciales inválidas
+  ansible.builtin.assert:
+    that: not windows_ad_pertenece.result
+    fail_msg: El servidor pertenece a un dominio y el administrador configurado no pudo autenticarse.
+
+- name: Preparar la contraseña del administrador integrado para la promoción
+  ansible.windows.win_user:
+    name: "{{ windows_ad_admin }}"
+    password: "{{ secreto_windows_admin }}"
+    account_disabled: false
+    update_password: always
+    state: present
+  no_log: true
+
+- name: Crear el bosque e instalar DNS
+  microsoft.ad.domain:
+    dns_domain_name: "{{ windows_ad_dominio }}"
+    domain_netbios_name: "{{ windows_ad_netbios }}"
+    safe_mode_password: "{{ secreto_ad_safemode }}"
+    install_dns: true
+    reboot: false
+  register: windows_ad_promocion
+  no_log: true
+
+- name: Programar el reinicio requerido para completar la promoción
+  ansible.windows.win_command:
+    argv: [shutdown.exe, /r, /t, '15']
+  when: windows_ad_promocion.reboot_required and not ansible_check_mode
+
+- name: Esperar que WinRM se cierre durante el reinicio
+  ansible.builtin.wait_for:
+    host: "{{ ansible_host | default(inventory_hostname) }}"
+    port: "{{ ansible_port | default(5985) }}"
+    state: stopped
+    timeout: 180
+  delegate_to: localhost
+  when: windows_ad_promocion.reboot_required and not ansible_check_mode

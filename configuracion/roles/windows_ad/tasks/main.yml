@@ -1,0 +1,18 @@
+- name: Comprobar si el administrador del dominio ya puede iniciar sesión
+  ansible.windows.win_ping:
+  vars:
+    ansible_user: '{{ windows_ad_netbios }}\{{ windows_ad_admin }}'
+    ansible_password: "{{ secreto_windows_admin }}"
+  register: windows_ad_acceso
+  ignore_unreachable: true
+  no_log: true
+
+- name: Crear el bosque en la primera ejecución
+  ansible.builtin.include_tasks: bosque.yml
+  when: windows_ad_acceso.ping | default('') != 'pong'
+
+- name: Configurar el dominio con la cuenta de administración
+  ansible.builtin.include_tasks: dominio.yml
+  vars:
+    ansible_user: '{{ windows_ad_netbios }}\{{ windows_ad_admin }}'
+    ansible_password: "{{ secreto_windows_admin }}"

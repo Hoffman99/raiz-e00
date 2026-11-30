@@ -1,0 +1,63 @@
+- name: Esperar a WinRM tras la promoción
+  ansible.builtin.wait_for_connection:
+    connect_timeout: 15
+    sleep: 10
+    timeout: 900
+  no_log: true
+
+- name: Usar el DNS del controlador de dominio en Windows
+  ansible.windows.win_dns_client:
+    adapter_names: '*'
+    dns_servers: [127.0.0.1]
+
+- name: Configurar el reenviador condicional hacia el DNS de HQ-XAL
+  ansible.windows.win_powershell:
+    parameters:
+      Zona: "{{ zona_interna }}"
+      Servidor: "{{ dns_servidor }}"
+    script: |
+      [CmdletBinding(SupportsShouldProcess)]
+      param([string] $Zona, [ipaddress] $Servidor)
+
+      $Ansible.Changed = $false
+      $ErrorActionPreference = 'Stop'
+      $actual = Get-DnsServerZone | Where-Object ZoneName -EQ $Zona
+      if ($null -eq $actual) {
+          $Ansible.Changed = $true
+          if ($PSCmdlet.ShouldProcess($Zona, 'Agregar reenviador condicional')) {
+              Add-DnsServerConditionalForwarderZone -Name $Zona -MasterServers $Servidor -ReplicationScope Domain
+          }
+          return
+      }
+      if ($actual.ZoneType -ne 'Forwarder') {
+          throw "La zona $Zona ya existe con otro tipo."
+      }
+      $destinos = @($actual.MasterServers | ForEach-Object { $_.IPAddressToString })
+      if ($destinos.Count -ne 1 -or $destinos[0] -ne $Servidor.IPAddressToString -or $actual.UseRecursion) {
+          $Ansible.Changed = $true
+          if ($PSCmdlet.ShouldProcess($Zona, 'Ajustar reenviador condicional')) {
+              Set-DnsServerConditionalForwarderZone -Name $Zona -MasterServers $Servidor -UseRecursion $false
+          }
+      }
+
+- name: Crear las unidades organizativas del caso RAÍZ
+  microsoft.ad.ou:
+    name: "{{ item }}"
+    path: "{{ windows_ad_base_dn }}"
+    state: present
+  loop: "{{ windows_ad_unidades }}"
+
+- name: Crear la cuenta de Tomás Uribe en Córdoba
+  microsoft.ad.user:
+    identity: turibe
+    name: Tomás Uribe
+    sam_account_name: turibe
+    upn: "turibe@{{ windows_ad_dominio }}"
+    firstname: Tomás
+    surname: Uribe
+    path: "OU=cordoba,{{ windows_ad_base_dn }}"
+    password: "{{ secreto_usuarios_prueba }}"
+    update_password: on_create
+    enabled: true
+    state: present
+  no_log: true
