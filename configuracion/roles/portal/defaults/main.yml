@@ -1,0 +1,12 @@
+portal_directorio: /opt/raiz/portal
+portal_archivos:
+  - .dockerignore
+  - Caddyfile
+  - Dockerfile
+  - app.py
+  - compose.yml
+  - compose.nube.yml
+  - init.sql
+  - requirements.txt
+  - static/portal.css
+  - templates/portal.html

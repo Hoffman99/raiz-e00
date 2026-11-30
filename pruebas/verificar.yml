@@ -140,3 +140,15 @@
 #   hosts: control
 #   tags: [p3]
 #   tasks: [...]
+
+- name: Verificar el portal HTTPS
+  hosts: control
+  tags: [p2, portal]
+  gather_facts: false
+  tasks:
+    - name: Comprobar el endpoint público de salud sin iniciar sesión
+      ansible.builtin.uri:
+        url: "{{ portal_url | regex_replace('/$', '') }}/salud"
+        status_code: 200
+      register: portal_salud
+      failed_when: portal_salud.status != 200 or portal_salud.json.estado | default('') != 'ok'

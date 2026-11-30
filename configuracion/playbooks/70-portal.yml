@@ -1,10 +1,6 @@
-# Persona 2 · Portal de trazabilidad (contenedor) en nube-app01 con SSO
-# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
-- name: Portal de trazabilidad (contenedor) en nube-app01 con SSO
+- name: Portal de trazabilidad en nube-app01 con SSO
   hosts: portal
   tags: [portal]
   gather_facts: false
-  tasks:
-    - name: Pendiente de implementar
-      ansible.builtin.debug:
-        msg: "Playbook 70-portal aún sin implementar"
+  roles:
+    - portal

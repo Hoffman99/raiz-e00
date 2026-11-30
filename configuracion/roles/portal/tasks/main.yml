@@ -1,0 +1,45 @@
+- name: Verificar la URL de Azure antes de configurar HTTPS
+  ansible.builtin.assert:
+    that:
+      - portal_url | urlsplit('scheme') == 'https'
+      - portal_url | urlsplit('hostname') is string
+      - not (portal_url | urlsplit('hostname')).endswith('.example')
+    fail_msg: Define portal_url con el FQDN HTTPS que entrega Azure.
+
+- name: Crear los directorios del proyecto Compose
+  ansible.builtin.file:
+    path: "{{ portal_directorio }}/{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: '0755'
+  loop: ['', 'static', 'templates']
+
+- name: Copiar los archivos de construcción del portal
+  ansible.builtin.copy:
+    src: "{{ role_path }}/../../../contenedores/portal/{{ item }}"
+    dest: "{{ portal_directorio }}/{{ item }}"
+    owner: root
+    group: root
+    mode: '0644'
+  loop: "{{ portal_archivos }}"
+  register: portal_copia
+
+- name: Instalar el entorno privado del portal
+  ansible.builtin.template:
+    src: portal.env.j2
+    dest: "{{ portal_directorio }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+  no_log: true
+
+- name: Arrancar el portal, PostgreSQL y el proxy HTTPS
+  community.docker.docker_compose_v2:
+    project_src: "{{ portal_directorio }}"
+    files: [compose.yml, compose.nube.yml]
+    build: policy
+    state: present
+    wait: true
+    wait_timeout: 120
+  no_log: true

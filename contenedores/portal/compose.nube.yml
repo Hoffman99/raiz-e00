@@ -1,0 +1,18 @@
+services:
+  portal:
+    environment:
+      PORTAL_HTTPS: '1'
+  caddy:
+    image: caddy:2-alpine
+    environment:
+      PORTAL_FQDN: ${PORTAL_FQDN:?Define PORTAL_FQDN}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - certificados:/data
+      - caddy_config:/config
+    depends_on: [portal]
+    restart: unless-stopped
+volumes:
+  certificados:
+  caddy_config:

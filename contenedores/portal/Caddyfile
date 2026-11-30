@@ -1,0 +1,3 @@
+{$PORTAL_FQDN} {
+    reverse_proxy portal:8000
+}
