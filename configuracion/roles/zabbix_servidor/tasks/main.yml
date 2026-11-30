@@ -1,0 +1,84 @@
+- name: Crear el directorio de Zabbix
+  ansible.builtin.file:
+    path: "{{ zabbix_directorio }}"
+    owner: root
+    group: root
+    mode: '0750'
+    state: directory
+
+- name: Escribir las variables privadas de PostgreSQL
+  ansible.builtin.copy:
+    dest: "{{ zabbix_directorio }}/.env"
+    owner: root
+    group: root
+    mode: '0600'
+    content: |
+      POSTGRES_USER=zabbix
+      POSTGRES_DB=zabbix
+      POSTGRES_PASSWORD={{ secreto_zabbix_db }}
+  no_log: true
+
+- name: Instalar el certificado de firma de Keycloak
+  ansible.builtin.include_tasks: certificado.yml
+  when: zabbix_saml_habilitado | bool
+
+- name: Instalar la configuración de Docker Compose
+  ansible.builtin.template:
+    src: compose.yml.j2
+    dest: "{{ zabbix_directorio }}/compose.yml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Levantar el servidor, la interfaz y la base de datos
+  community.docker.docker_compose_v2:
+    project_src: "{{ zabbix_directorio }}"
+    state: present
+
+- name: Esperar la versión 7.0 de la API local
+  ansible.builtin.uri:
+    url: "{{ zabbix_url }}/api_jsonrpc.php"
+    method: POST
+    body_format: json
+    body: {jsonrpc: '2.0', method: apiinfo.version, params: [], id: 1}
+  register: zabbix_version_api
+  until: (zabbix_version_api.json.result | default('')).startswith('7.0.')
+  retries: 36
+  delay: 5
+  when: not ansible_check_mode
+
+- name: Comprobar la contraseña de administración esperada
+  ansible.builtin.uri:
+    url: "{{ zabbix_url }}/api_jsonrpc.php"
+    method: POST
+    body_format: json
+    body:
+      jsonrpc: '2.0'
+      method: user.login
+      id: 1
+      params: {username: Admin, password: "{{ secreto_zabbix_admin }}"}
+  register: zabbix_login_configurado
+  no_log: true
+  when: not ansible_check_mode
+
+- name: Cambiar la contraseña inicial en la primera ejecución
+  community.zabbix.zabbix_user:
+    username: Admin
+    current_passwd: zabbix
+    passwd: "{{ secreto_zabbix_admin }}"
+    override_passwd: true
+    state: present
+  vars:
+    ansible_connection: httpapi
+    ansible_network_os: community.zabbix.zabbix
+    ansible_httpapi_port: 80
+    ansible_httpapi_use_ssl: false
+    ansible_zabbix_url_path: ''
+    ansible_user: Admin
+    ansible_httpapi_pass: zabbix
+  no_log: true
+  when: not ansible_check_mode and zabbix_login_configurado.json.result is not defined
+
+- name: Configurar el directorio SAML de Zabbix
+  ansible.builtin.include_tasks: saml.yml
+  when: zabbix_saml_habilitado | bool and not ansible_check_mode

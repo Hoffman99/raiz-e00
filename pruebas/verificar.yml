@@ -180,3 +180,63 @@
       failed_when: >-
         nas_cliente_contenido.rc != 0 or
         (nas_plantas | map(attribute='nombre') | difference(nas_cliente_contenido.stdout_lines) | length > 0)
+
+- name: Verificar el registro activo de los nodos en Zabbix
+  hosts: monitoreo
+  tags: [p3, monitoreo]
+  gather_facts: false
+  vars:
+    zabbix_nodos_esperados: "{{ (groups['linux'] + groups['windows']) | unique | list }}"
+  tasks:
+    - name: Abrir sesión de verificación en la API
+      ansible.builtin.uri:
+        url: "{{ zabbix_url }}/api_jsonrpc.php"
+        method: POST
+        body_format: json
+        body:
+          jsonrpc: '2.0'
+          method: user.login
+          id: 1
+          params: {username: Admin, password: "{{ secreto_zabbix_admin }}"}
+      register: zabbix_verificacion_login
+      failed_when: zabbix_verificacion_login.json.result is not defined
+      no_log: true
+
+    - name: Esperar que todos los agentes activos respondan
+      block:
+        - name: Consultar la disponibilidad activa de los nodos del inventario
+          ansible.builtin.uri:
+            url: "{{ zabbix_url }}/api_jsonrpc.php"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ zabbix_verificacion_login.json.result }}"
+            body_format: json
+            body:
+              jsonrpc: '2.0'
+              method: host.get
+              id: 2
+              params:
+                output: [host, active_available]
+                filter: {host: "{{ zabbix_nodos_esperados }}"}
+          register: zabbix_verificacion_hosts
+          until: >-
+            (zabbix_verificacion_hosts.json.result | default([])
+              | selectattr('active_available', 'in', [1, '1'])
+              | map(attribute='host') | list | length) == (zabbix_nodos_esperados | length)
+          retries: 24
+          delay: 10
+          no_log: true
+
+        - name: Informar cuántos nodos respondieron
+          ansible.builtin.debug:
+            msg: "Zabbix confirmó {{ zabbix_nodos_esperados | length }} agentes activos."
+      always:
+        - name: Cerrar la sesión de verificación
+          ansible.builtin.uri:
+            url: "{{ zabbix_url }}/api_jsonrpc.php"
+            method: POST
+            headers:
+              Authorization: "Bearer {{ zabbix_verificacion_login.json.result }}"
+            body_format: json
+            body: {jsonrpc: '2.0', method: user.logout, id: 3, params: []}
+          no_log: true

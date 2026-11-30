@@ -1,0 +1,73 @@
+- name: Crear el grupo de nodos RAÍZ
+  community.zabbix.zabbix_group:
+    host_groups: ["{{ zabbix_grupo_hosts }}"]
+    state: present
+
+- name: Configurar el envío por el relay SMTP de Coatepec
+  community.zabbix.zabbix_mediatype:
+    name: "{{ zabbix_medio_correo }}"
+    type: email
+    smtp_server: "{{ zabbix_relay_smtp }}"
+    smtp_server_port: 25
+    smtp_helo: "{{ dominio_correo }}"
+    smtp_email: "alertas@{{ dominio_correo }}"
+    state: present
+
+- name: Entregar los avisos al correo de TI
+  community.zabbix.zabbix_user:
+    username: Admin
+    user_medias:
+      - mediatype: "{{ zabbix_medio_correo }}"
+        sendto: ["{{ correo_ti }}"]
+    state: present
+
+- name: Autorregistrar agentes y enlazar su plantilla activa
+  community.zabbix.zabbix_action:
+    name: "RAIZ autorregistro {{ item.key }}"
+    event_source: auto_registration
+    eval_type: and
+    conditions:
+      - {type: host_metadata, operator: contains, value: raiz}
+      - {type: host_metadata, operator: contains, value: "{{ item.key }}"}
+    operations:
+      - {type: add_host}
+      - {type: add_to_host_group, host_groups: ["{{ zabbix_grupo_hosts }}"]}
+      - {type: link_to_template, templates: ["{{ item.value }}"]}
+    state: present
+  loop: "{{ zabbix_plantillas_activas | dict2items }}"
+
+- name: Enviar por correo los problemas de los nodos RAÍZ
+  community.zabbix.zabbix_action:
+    name: RAIZ alertas de disponibilidad
+    event_source: trigger
+    conditions:
+      - {type: host_group, operator: equals, value: "{{ zabbix_grupo_hosts }}"}
+      - {type: trigger_severity, operator: '>=', value: warning}
+    operations:
+      - type: send_message
+        send_to_users: [Admin]
+        media_type: "{{ zabbix_medio_correo }}"
+        subject: '[RAIZ] {EVENT.NAME}'
+        op_message: 'Nodo {HOST.NAME}. Estado {EVENT.STATUS}. Gravedad {EVENT.SEVERITY}.'
+    state: present
+
+- name: Crear las cuentas de lectura para inicio de sesión mediante SAML
+  when: zabbix_saml_habilitado | bool
+  block:
+    - name: Dar acceso de lectura a los nodos para el grupo SAML
+      community.zabbix.zabbix_usergroup:
+        name: RAIZ SAML
+        hostgroup_rights:
+          - {host_group: "{{ zabbix_grupo_hosts }}", permission: read-only}
+        state: present
+
+    - name: Registrar las cuentas del piloto SAML
+      community.zabbix.zabbix_user:
+        username: "{{ item }}"
+        usrgrps: [RAIZ SAML]
+        role_name: User role
+        passwd: "{{ lookup('ansible.builtin.password', '/dev/null length=32 chars=ascii_letters,digits,punctuation') }}"
+        override_passwd: false
+        state: present
+      loop: "{{ zabbix_saml_usuarios }}"
+      no_log: true

@@ -1,0 +1,10 @@
+- name: Instalar Agent 2 en Debian
+  ansible.builtin.include_tasks: linux.yml
+  when: "'linux' in group_names"
+
+- name: Instalar Agent 2 en Windows con el administrador del dominio
+  ansible.builtin.include_tasks: windows.yml
+  when: "'windows' in group_names"
+  vars:
+    ansible_user: 'LITORAL\Administrator'
+    ansible_password: "{{ secreto_windows_admin }}"

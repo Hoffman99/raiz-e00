@@ -1,3 +1,12 @@
 # Persona 3 · variables no secretas de Zabbix
-# (archivo de la persona responsable; vacío por ahora)
-{}
+zabbix_directorio: /opt/raiz-zabbix
+zabbix_grupo_hosts: RAIZ
+zabbix_medio_correo: Correo RAIZ
+zabbix_relay_smtp: 10.10.17.20
+zabbix_agente_windows_version: '7.0.22'
+# Activar después de instalar el mapper SAML username en el cliente zabbix de Keycloak.
+zabbix_saml_habilitado: false
+zabbix_saml_usuarios: [rsolis]
+zabbix_plantillas_activas:
+  linux: Linux by Zabbix agent active
+  windows: Windows by Zabbix agent active

@@ -1,0 +1,23 @@
+- name: Instalar el paquete nativo de Zabbix Agent 2
+  ansible.builtin.apt:
+    name: zabbix-agent2
+    state: present
+
+- name: Configurar únicamente las comprobaciones activas en Linux
+  ansible.builtin.copy:
+    dest: /etc/zabbix/zabbix_agent2.conf
+    owner: root
+    group: zabbix
+    mode: '0644'
+    content: |
+      LogType=system
+      ServerActive={{ zabbix_servidor }}:10051
+      Hostname={{ inventory_hostname }}
+      HostMetadata=raiz linux
+  notify: Reiniciar Agent 2 en Debian
+
+- name: Dejar activo el servicio del agente Debian
+  ansible.builtin.service:
+    name: zabbix-agent2
+    enabled: true
+    state: started
