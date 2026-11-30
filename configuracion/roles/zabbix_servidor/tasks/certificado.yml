@@ -1,0 +1,47 @@
+- name: Obtener los metadatos del proveedor de identidad del equipo
+  ansible.builtin.uri:
+    url: 'http://10.10.1.20:8080/realms/litoralcafe/protocol/saml/descriptor'
+    return_content: true
+  register: zabbix_descriptor
+
+- name: Leer la entidad, el punto de entrada y el certificado de firma
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - |
+        import base64
+        import json
+        import sys
+        import textwrap
+        from xml.etree import ElementTree
+
+        ns = {'md': 'urn:oasis:names:tc:SAML:2.0:metadata', 'ds': 'http://www.w3.org/2000/09/xmldsig#'}
+        entity = ElementTree.parse(sys.stdin).getroot()
+        idp = entity.find('md:IDPSSODescriptor', ns)
+        sso = next(s.attrib['Location'] for s in idp.findall('md:SingleSignOnService', ns)
+                   if s.attrib['Binding'].endswith('HTTP-Redirect'))
+        key = next(k for k in idp.findall('md:KeyDescriptor', ns) if k.get('use', 'signing') == 'signing')
+        cert = ''.join(key.findtext('.//ds:X509Certificate', namespaces=ns).split())
+        base64.b64decode(cert, validate=True)
+        pem = '\n'.join(['-----BEGIN CERTIFICATE-----', *textwrap.wrap(cert, 64), '-----END CERTIFICATE-----', ''])
+        print(json.dumps({'entity': entity.attrib['entityID'], 'sso': sso, 'pem': pem}))
+    stdin: "{{ zabbix_descriptor.content }}"
+  register: zabbix_metadatos_saml
+  changed_when: false
+
+- name: Preparar la carpeta pública del certificado del IdP
+  ansible.builtin.file:
+    path: "{{ zabbix_directorio }}/saml"
+    owner: root
+    group: root
+    mode: '0755'
+    state: directory
+
+- name: Publicar el certificado del IdP dentro del frontend
+  ansible.builtin.copy:
+    dest: "{{ zabbix_directorio }}/saml/idp.crt"
+    owner: root
+    group: root
+    mode: '0644'
+    content: "{{ (zabbix_metadatos_saml.stdout | from_json).pem }}"

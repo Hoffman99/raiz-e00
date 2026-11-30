@@ -1,0 +1,44 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    env_file: .env
+    restart: unless-stopped
+    volumes:
+      - datos:/var/lib/postgresql/data
+    healthcheck:
+      test: [CMD-SHELL, pg_isready -U zabbix -d zabbix]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+
+  server:
+    image: zabbix/zabbix-server-pgsql:alpine-7.0-latest
+    env_file: .env
+    environment:
+      DB_SERVER_HOST: postgres
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - '{{ zabbix_servidor }}:10051:10051'
+
+  web:
+    image: zabbix/zabbix-web-nginx-pgsql:alpine-7.0-latest
+    env_file: .env
+    environment:
+      DB_SERVER_HOST: postgres
+      ZBX_SERVER_HOST: server
+      PHP_TZ: America/Mexico_City
+{% if zabbix_saml_habilitado %}
+      ZBX_SSO_IDP_CERT: /var/lib/zabbix/enc/idp.crt
+    volumes:
+      - ./saml:/var/lib/zabbix/enc:ro
+{% endif %}
+    restart: unless-stopped
+    depends_on: [server]
+    ports:
+      - '{{ zabbix_servidor }}:80:8080'
+
+volumes:
+  datos:

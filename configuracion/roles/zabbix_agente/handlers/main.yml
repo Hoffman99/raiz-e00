@@ -1,0 +1,13 @@
+- name: Reiniciar Agent 2 en Debian
+  ansible.builtin.service:
+    name: zabbix-agent2
+    state: restarted
+
+- name: Reiniciar Agent 2 en Windows
+  ansible.windows.win_service:
+    name: Zabbix Agent 2
+    state: restarted
+  vars:
+    ansible_user: 'LITORAL\Administrator'
+    ansible_password: "{{ secreto_windows_admin }}"
+  no_log: true
