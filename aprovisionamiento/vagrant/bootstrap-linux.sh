@@ -32,6 +32,15 @@ ExecStart=/usr/sbin/ip route replace 100.64.0.0/10 via ${GW}
 [Install]
 WantedBy=multi-user.target
 UNIT
+  # Un ifdown/ifup (o vagrant reload) borra las rutas de la interfaz y el servicio oneshot
+  # no se vuelve a ejecutar: este gancho de ifupdown las repone cada vez que sube una NIC.
+  cat > /etc/network/if-up.d/raiz-rutas <<HOOK
+#!/bin/sh
+[ "\$IFACE" = lo ] && exit 0
+ip route replace 10.0.0.0/8 via ${GW} 2>/dev/null || true
+ip route replace 100.64.0.0/10 via ${GW} 2>/dev/null || true
+HOOK
+  chmod 755 /etc/network/if-up.d/raiz-rutas
   systemctl daemon-reload
   systemctl enable --now raiz-rutas.service
   systemctl restart raiz-rutas.service
