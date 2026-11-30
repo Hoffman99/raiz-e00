@@ -28,7 +28,7 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 |---|---|---|---|---|---|
 | P1-01 | Red de Tailscale: ACL `docs/tailscale-acl.hujson`, invitar a P2 y P3, auth key (reutilizable, efímera, preaprobada, `tag:raiz`) | P1 | hecha | — | ACL con `tag:raiz` y auth key etiquetada; hq-xal-gw01 unido |
 | P1-02 | Repo privado en GitHub, colaboradores P2 y P3, proteger `main` | P1 | hecha | — | Repo público. Sin protección de main por decisión de Raúl (regla por acuerdo, COORD vigila). Colaboradores: western1258 (P3) y kevinmaar (P2) |
-| P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | en curso | — | Bootstrap hecho. Falta `tailscale up --accept-routes` y descargar KVM |
+| P1-03 | `sudo bash scripts/bootstrap-pc1.sh`, reentrar, `sudo tailscale up --accept-routes` | P1 | hecha | — | Bootstrap hecho. accept-routes activo y KVM descargado |
 | P1-04 | `make secretos` (pegar auth key), commit de `inventario/llave_ansible.pub` | P1 | hecha | P1-01, P1-03 | PR #1 fusionado (aprobó P3). Auth key ya en secretos.yml |
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | hecha | P1-04 | P2 y P3 confirman .raiz en Windows |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | hecha | P1-03, P1-09 | |
