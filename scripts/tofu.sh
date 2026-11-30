@@ -31,6 +31,9 @@ if [ -z "${ARM_SUBSCRIPTION_ID:-}" ]; then
 fi
 [ -n "$ARM_SUBSCRIPTION_ID" ] || { echo "No hay suscripción de Azure: ejecuta 'make azure-login'" >&2; exit 1; }
 export ARM_SUBSCRIPTION_ID
+# La carpeta del repo se monta en ctl01 sin permiso de ejecución (fmode=664): los providers
+# van fuera del montaje. El estado (terraform.tfstate) sigue en la carpeta, ignorado por Git.
+export TF_DATA_DIR="${TF_DATA_DIR:-$HOME/.cache/raiz-tofu}"
 cd "$REPO/aprovisionamiento/nube"
 tofu init -input=false >/dev/null
 case "${1:-plan}" in
