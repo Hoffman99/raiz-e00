@@ -2,10 +2,10 @@
   ansible.windows.win_package:
     path: >-
       https://cdn.zabbix.com/zabbix/binaries/stable/7.0/{{ zabbix_agente_windows_version }}/zabbix_agent2-{{ zabbix_agente_windows_version }}-windows-amd64-openssl.msi
-    arguments: 'SERVERACTIVE={{ zabbix_servidor }} HOSTNAME={{ inventory_hostname }}'
+    # El MSI exige SERVER aunque solo se usen comprobaciones activas (LaunchConditions, rc 1603).
+    arguments: 'SERVER={{ zabbix_servidor }} SERVERACTIVE={{ zabbix_servidor }} HOSTNAME={{ inventory_hostname }}'
     creates_path: 'C:\Program Files\Zabbix Agent 2\zabbix_agent2.exe'
     state: present
-  no_log: true
 
 - name: Configurar únicamente las comprobaciones activas en Windows
   ansible.windows.win_copy:
