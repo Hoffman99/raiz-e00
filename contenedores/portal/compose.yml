@@ -2,6 +2,7 @@ services:
   portal:
     image: raiz-portal:${PORTAL_VERSION:-local}
     build: .
+    pull_policy: never
     environment:
       OIDC_ISSUER: ${OIDC_ISSUER:?Define OIDC_ISSUER}
       OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Define OIDC_CLIENT_ID}

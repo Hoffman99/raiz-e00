@@ -25,6 +25,17 @@
   loop: "{{ portal_archivos }}"
   register: portal_copia
 
+- name: Identificar la versión de los archivos desplegados
+  ansible.builtin.set_fact:
+    portal_version: "{{ ((portal_copia.results | map(attribute='checksum') | join(':')) | hash('sha256'))[:12] }}"
+
+- name: Comprobar si ya se construyó esa versión de la imagen
+  ansible.builtin.command:
+    argv: [docker, image, inspect, "raiz-portal:{{ portal_version }}"]
+  register: portal_imagen
+  changed_when: false
+  failed_when: portal_imagen.rc != 0 and 'No such image' not in portal_imagen.stderr
+
 - name: Instalar el entorno privado del portal
   ansible.builtin.template:
     src: portal.env.j2
@@ -38,7 +49,7 @@
   community.docker.docker_compose_v2:
     project_src: "{{ portal_directorio }}"
     files: [compose.yml, compose.nube.yml]
-    build: policy
+    build: "{{ 'always' if portal_imagen.rc != 0 else 'never' }}"
     state: present
     wait: true
     wait_timeout: 120
