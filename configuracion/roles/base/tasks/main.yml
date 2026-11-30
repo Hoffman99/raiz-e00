@@ -13,12 +13,6 @@
   community.general.timezone:
     name: "{{ base_zona_horaria }}"
 
-- name: Paquetes base
-  ansible.builtin.apt:
-    name: "{{ base_paquetes }}"
-    update_cache: true
-    cache_valid_time: 3600
-
 - name: Detectar cliente DHCP
   ansible.builtin.stat:
     path: "{{ item }}"
@@ -78,3 +72,10 @@
       nameserver 10.0.2.3
       options timeout:2 attempts:2
   when: base_resolver
+
+# Después del resolvedor: si resolv.conf llegó vacío (vagrant reload), apt fallaba antes de repararlo.
+- name: Paquetes base
+  ansible.builtin.apt:
+    name: "{{ base_paquetes }}"
+    update_cache: true
+    cache_valid_time: 3600

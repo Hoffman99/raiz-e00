@@ -21,11 +21,15 @@
 - name: Entregar los avisos al correo de TI
   community.zabbix.zabbix_user:
     username: Admin
+    # El módulo exige passwd si algún grupo no es LDAP; override_passwd: false no la cambia en cada corrida.
+    passwd: "{{ secreto_zabbix_admin }}"
+    override_passwd: false
     usrgrps: "{{ zabbix_usuario_admin.zabbix_user.usrgrps | map(attribute='name') | list }}"
     user_medias:
       - mediatype: "{{ zabbix_medio_correo }}"
         sendto: ["{{ correo_ti }}"]
     state: present
+  no_log: true
 
 - name: Autorregistrar agentes y enlazar su plantilla activa
   community.zabbix.zabbix_action:
