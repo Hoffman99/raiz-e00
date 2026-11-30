@@ -1,0 +1,88 @@
+- name: Instalar el administrador de RAID
+  ansible.builtin.apt:
+    name: mdadm
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Detectar el arreglo de RAÍZ
+  ansible.builtin.stat:
+    path: "{{ nas_dispositivo_raid }}"
+    follow: true
+  register: nas_raid_estado
+
+- name: Comprobar que los discos nuevos estén reservados y vacíos
+  when: not nas_raid_estado.stat.exists
+  block:
+    - name: Identificar geometría y particiones de los discos
+      ansible.builtin.command:
+        argv: [lsblk, --bytes, --noheadings, --raw, --output, 'TYPE,SIZE', "{{ item }}"]
+      loop: "{{ nas_discos_raid }}"
+      register: nas_geometria
+      changed_when: false
+
+    - name: Verificar que sean los discos completos de tamaño esperado
+      ansible.builtin.assert:
+        that: item.stdout_lines == ['disk ' ~ ((discos.tam_mb * 1048576) | string)]
+        fail_msg: "Disco inesperado o con particiones: {{ item.item }}"
+      loop: "{{ nas_geometria.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Buscar firmas de datos sin modificar los discos
+      ansible.builtin.command:
+        argv: [wipefs, --no-act, --noheadings, --output, TYPE, "{{ item }}"]
+      loop: "{{ nas_discos_raid }}"
+      register: nas_firmas
+      changed_when: false
+
+    - name: Confirmar que no haya firmas que sobrescribir
+      ansible.builtin.assert:
+        that: item.stdout | trim == ''
+        fail_msg: "El disco {{ item.item }} contiene firmas existentes."
+      loop: "{{ nas_firmas.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Crear RAID 5 para el NAS
+      ansible.builtin.command:
+        argv: "{{ ['mdadm', '--create', nas_dispositivo_raid, '--level=5', '--metadata=1.2',
+          '--raid-devices=' ~ (nas_discos_raid | length), '--run'] + nas_discos_raid }}"
+        creates: "{{ nas_dispositivo_raid }}"
+
+- name: Consultar UUID, nivel y miembros del arreglo
+  ansible.builtin.command:
+    argv: [mdadm, --detail, --export, "{{ nas_dispositivo_raid }}"]
+  register: nas_raid_detalle
+  changed_when: false
+
+- name: Comprobar que el arreglo coincide con los discos del NAS
+  ansible.builtin.assert:
+    that:
+      - "'MD_LEVEL=raid5' in nas_raid_detalle.stdout_lines"
+      - "'MD_DEVICES=4' in nas_raid_detalle.stdout_lines"
+      - nas_raid_detalle.stdout | regex_findall('(?m)^MD_DEVICE_.*_DEV=(.+)$') | sort == nas_discos_raid | sort
+    fail_msg: El arreglo encontrado no coincide con el RAID de PC2.
+
+- name: Persistir el arreglo por UUID
+  vars:
+    nas_raid_uuid: "{{ (nas_raid_detalle.stdout_lines | select('match', '^MD_UUID=') | first).split('=', 1)[1] }}"
+  ansible.builtin.lineinfile:
+    path: /etc/mdadm/mdadm.conf
+    regexp: "^ARRAY\\s+.*UUID={{ nas_raid_uuid | regex_escape }}(?:\\s|$)"
+    line: "ARRAY {{ nas_dispositivo_raid }} metadata=1.2 UUID={{ nas_raid_uuid }}"
+  notify: Regenerar initramfs del NAS
+
+- name: Preparar el sistema de archivos sin sobrescribir firmas existentes
+  community.general.filesystem:
+    dev: "{{ nas_dispositivo_raid }}"
+    fstype: ext4
+    force: false
+
+- name: Montar el RAID de forma persistente
+  ansible.posix.mount:
+    path: "{{ nas_punto_montaje }}"
+    src: "{{ nas_dispositivo_raid }}"
+    fstype: ext4
+    opts: defaults,nofail
+    state: mounted

@@ -8,8 +8,8 @@ RTO medido = lo que imprime `make rebuild HOST=<host>` al terminar.
 | hq-xal-idp01 (DNS, LDAP, Keycloak) | Zabbix: host no disponible; portal no permite iniciar sesión; `dig @10.10.1.20` sin respuesta | `make rebuild HOST=hq-xal-idp01` | 15 min | 257 s (4 min 17 s), 2026-11-29 |
 | hq-xal-gw01 / ben-coa-gw01 / ben-cor-gw01 | Zabbix: todos los hosts de esa sede caen a la vez; `tailscale status` lo muestra offline | `make rebuild HOST=<gw>` | 8 min | hq-xal-gw01: 111 s (1 min 51 s), 2026-11-29 |
 | hq-xal-ctl01 | `vagrant ssh hq-xal-ctl01` falla | `make rebuild HOST=hq-xal-ctl01` (vuelve a correr `make control`) | 10 min | 187 s (3 min 7 s), 2026-11-29 |
-| ben-coa-mail01 | P2 | P2 | | |
-| ben-coa-nas01 | P2 | P2 | | |
+| ben-coa-mail01 | Falla SMTP 25/587 o IMAPS 993, o la prueba DNS/DKIM en `pruebas/verificar.yml -t correo` | Desde PC1, `make rebuild HOST=ben-coa-mail01` y repetir la prueba de correo | 15 min | Pendiente de simulacro en PC1 |
+| ben-coa-nas01 | `/proc/mdstat` muestra miembros faltantes, el RAID no está montado o falla el montaje SMB desde Huatusco | `make config LIMIT=almacenamiento,clientes_nas TAGS=almacenamiento`. Si se pierde la VM, confirmar respaldo antes de `make rebuild HOST=ben-coa-nas01`, restaurar los datos y verificar el montaje | 20 min | Pendiente de reconstrucción con restauración |
 | ben-cor-dc01 | P3 | P3 | | |
 | ben-cor-mon01 | P3 | P3 | | |
 | nube-app01 | P3/P2 | `make rebuild HOST=nube-app01` | | |
