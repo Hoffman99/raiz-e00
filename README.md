@@ -82,7 +82,19 @@ Iniciar sesión en Tailscale y descargar las boxes (lo indica el script).
 
 ## Tiempos esperados
 
-Por medir en el ensayo de la semana 3 (se registran en `docs/runbook.md`).
+Medidos el 2026-11-29/30 con las VM ya creadas y las boxes descargadas (detalle en `docs/runbook.md`):
+
+| Paso | Tiempo |
+|---|---|
+| `make config` completo (11 hosts, 3 PCs y nube) | unos 14 min |
+| `make idempotencia` (dos corridas) | unos 28 min |
+| `make nube-up` (11 recursos en Azure) | unos 4 min |
+| `make verificar` | unos 3 min |
+| `make rebuild HOST=hq-xal-gw01` | 111 s |
+| `make rebuild HOST=hq-xal-ctl01` | 187 s |
+| `make rebuild HOST=hq-xal-idp01` | 257 s |
+
+Desde vacío hay que sumar la creación de las VM con Vagrant en las 3 PCs, en paralelo. La primera vez es mucho más lenta: la box de Windows Server 2025 pesa varios GB.
 
 ## Secretos
 
