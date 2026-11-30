@@ -62,22 +62,40 @@
   when: not ansible_check_mode
 
 - name: Cambiar la contraseña inicial en la primera ejecución
-  community.zabbix.zabbix_user:
-    username: Admin
-    current_passwd: zabbix
-    passwd: "{{ secreto_zabbix_admin }}"
-    override_passwd: true
-    state: present
-  vars:
-    ansible_connection: httpapi
-    ansible_network_os: community.zabbix.zabbix
-    ansible_httpapi_port: 80
-    ansible_httpapi_use_ssl: false
-    ansible_zabbix_url_path: ''
-    ansible_user: Admin
-    ansible_httpapi_pass: zabbix
-  no_log: true
   when: not ansible_check_mode and zabbix_login_configurado.json.result is not defined
+  no_log: true
+  block:
+    - name: Obtener la sesión inicial de Admin
+      ansible.builtin.uri:
+        url: "{{ zabbix_url }}/api_jsonrpc.php"
+        method: POST
+        body_format: json
+        body:
+          jsonrpc: '2.0'
+          method: user.login
+          id: 1
+          params: {username: Admin, password: zabbix, userData: true}
+      register: zabbix_login_inicial
+      failed_when: zabbix_login_inicial.json.result.sessionid is not defined
+
+    - name: Actualizar la contraseña de Admin
+      ansible.builtin.uri:
+        url: "{{ zabbix_url }}/api_jsonrpc.php"
+        method: POST
+        headers:
+          Authorization: "Bearer {{ zabbix_login_inicial.json.result.sessionid }}"
+        body_format: json
+        body:
+          jsonrpc: '2.0'
+          method: user.update
+          id: 1
+          params:
+            userid: "{{ zabbix_login_inicial.json.result.userid }}"
+            current_passwd: zabbix
+            passwd: "{{ secreto_zabbix_admin }}"
+      register: zabbix_admin_actualizado
+      failed_when: zabbix_admin_actualizado.json.result.userids is not defined
+      changed_when: true
 
 - name: Configurar el directorio SAML de Zabbix
   ansible.builtin.include_tasks: saml.yml

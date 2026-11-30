@@ -13,9 +13,15 @@
     smtp_email: "alertas@{{ dominio_correo }}"
     state: present
 
+- name: Consultar los grupos actuales del administrador
+  community.zabbix.zabbix_user_info:
+    username: Admin
+  register: zabbix_usuario_admin
+
 - name: Entregar los avisos al correo de TI
   community.zabbix.zabbix_user:
     username: Admin
+    usrgrps: "{{ zabbix_usuario_admin.zabbix_user.usrgrps | map(attribute='name') | list }}"
     user_medias:
       - mediatype: "{{ zabbix_medio_correo }}"
         sendto: ["{{ correo_ti }}"]
