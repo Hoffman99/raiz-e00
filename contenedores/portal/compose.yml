@@ -1,0 +1,37 @@
+services:
+  portal:
+    image: raiz-portal:${PORTAL_VERSION:-local}
+    build: .
+    pull_policy: never
+    environment:
+      OIDC_ISSUER: ${OIDC_ISSUER:?Define OIDC_ISSUER}
+      OIDC_CLIENT_ID: ${OIDC_CLIENT_ID:?Define OIDC_CLIENT_ID}
+      OIDC_CLIENT_SECRET: ${OIDC_CLIENT_SECRET:?Define OIDC_CLIENT_SECRET}
+      DATABASE_URL: ${DATABASE_URL:?Define DATABASE_URL}
+      SECRET_KEY: ${SECRET_KEY:?Define SECRET_KEY}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/salud', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 15
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: trazabilidad
+      POSTGRES_USER: portal
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/01-lotes.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U portal -d trazabilidad"]
+      interval: 3s
+      timeout: 3s
+      retries: 15
+    restart: unless-stopped
+volumes:
+  postgres:
