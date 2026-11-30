@@ -1,7 +1,26 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 20:55 (COORD). P3 sin tokens hasta ~21:20; P2 hasta ~23:55.
+Última actualización: 2026-11-29 21:20 (COORD). Entrega: 2026-11-30.
+
+## Plan para la entrega del 2026-11-30 (H3)
+
+Condiciones de aprobación (sin ellas no se evalúa): (1) un solo punto de entrada (`make up`), (2) cero secretos en el historial (`make escanear-secretos`), (3) nube destruida con el propio código y su evidencia (`make nube-down`).
+
+Prioridad 1 (hoy):
+- Nube: hace falta una suscripción activa. Si P3 no la tiene, Raúl activa Azure for Students con su correo UV y hace `make azure-login` en hq-xal-ctl01; P3 sigue como dueño del código (P3-03).
+- Fusionar PRs pendientes: #6, #8, #9, #10 (revisa P3), #7 (corrige P2), #3 (aprueba P2).
+- P3-04 Windows y P3-05 Zabbix: el tablero con todos los hosts es la evidencia del video.
+- P2-05 portal (SSO en la nube): es lo primero que se muestra en "Estado del sistema".
+
+Prioridad 2 (entregables):
+- Diagrama de arquitectura: P1 (`docs/arquitectura.md`).
+- ADR (mínimo 4): 001 y 002 existen (P1); faltan 003/004 (P3) y 005 (P2).
+- Runbook con RTO medido: P1 midiendo los suyos ahora; P2 y P3, los suyos con `make rebuild`.
+- As-built (P3), informe de rendimiento (P2), declaración de IA (todos), evidencia de costos y destrucción (P3).
+- Video sin cortes de `make up` hasta Zabbix en verde: al final, con todo integrado (P1).
+
+Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zabbix.
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
@@ -45,7 +64,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 |---|---|---|---|---|---|
 | P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | hecha | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | en curso | P3-01, P1-05 | |
-| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | bloqueada | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. PR #4 fusionado; Bloqueada: la cuenta de Azure no tiene suscripción activa (Azure for Students). Presupuesto 15 USD/mes; falta día exacto de expira. Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
+| P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | bloqueada | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. PR #4 fusionado; Bloqueada: la cuenta de Azure no tiene suscripción activa (Azure for Students). Presupuesto 15 USD/mes; expira=2026-11-30. Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
 | P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | en curso | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
 | P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
 | P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | pendiente | P3-03 | |
