@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 20:30 (COORD).
+Última actualización: 2026-11-29 20:55 (COORD). P3 sin tokens hasta ~21:20; P2 hasta ~23:55.
 
 ## Persona 1 (HQ-XAL, red, DNS, directorio, SSO, integración)
 
