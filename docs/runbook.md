@@ -10,9 +10,9 @@ RTO medido = lo que imprime `make rebuild HOST=<host>` al terminar.
 | hq-xal-ctl01 | `vagrant ssh hq-xal-ctl01` falla | `make rebuild HOST=hq-xal-ctl01` (vuelve a correr `make control`) | 10 min | 187 s (3 min 7 s), 2026-11-29 |
 | ben-coa-mail01 | Falla SMTP 25/587 o IMAPS 993, o la prueba DNS/DKIM en `pruebas/verificar.yml -t correo` | Desde PC1, `make rebuild HOST=ben-coa-mail01` y repetir la prueba de correo | 15 min | Pendiente de simulacro en PC1 |
 | ben-coa-nas01 | `/proc/mdstat` muestra miembros faltantes, el RAID no está montado o falla el montaje SMB desde Huatusco | `make config LIMIT=almacenamiento,clientes_nas TAGS=almacenamiento`. Si se pierde la VM, confirmar respaldo antes de `make rebuild HOST=ben-coa-nas01`, restaurar los datos y verificar el montaje | 20 min | Pendiente de reconstrucción con restauración |
-| ben-cor-dc01 | P3 | P3 | | |
-| ben-cor-mon01 | P3 | P3 | | |
-| nube-app01 | P3/P2 | `make rebuild HOST=nube-app01` | | |
+| ben-cor-dc01 (AD `ad.litoralcafe.mx`) | Zabbix: agente Windows sin datos; `nslookup ad.litoralcafe.mx 10.10.49.10` sin respuesta; falla `pruebas/verificar.yml -t windows` | `make rebuild HOST=ben-cor-dc01` (Vagrant en PC3 por SSH, luego el bosque, las OU, `turibe`, el reenviador y el montaje SMB por Ansible) | 30 min | por medir en el simulacro |
+| ben-cor-mon01 (Zabbix) | La interfaz `http://10.10.49.30` no responde; dejan de llegar las alertas por correo | `make rebuild HOST=ben-cor-mon01` (Compose de Zabbix y configuración por API; los agentes vuelven a registrarse solos por metadatos `raiz`) | 15 min | por medir en el simulacro |
+| nube-app01 (portal) | `curl https://raiz-e00-trazabilidad.northcentralus.cloudapp.azure.com/salud` distinto de 200; Zabbix sin datos de nube-app01 | `make rebuild HOST=nube-app01` (`tofu apply -replace` de la VM; cloud-init la une a Tailscale y Ansible despliega el portal) | 20 min | por medir en el simulacro |
 
 ## Notas por componente (P1)
 
