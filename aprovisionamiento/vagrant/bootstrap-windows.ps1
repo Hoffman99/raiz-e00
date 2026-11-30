@@ -17,7 +17,10 @@ $ifGw = (Find-NetRoute -RemoteIPAddress $Gateway | Where-Object InterfaceIndex |
 foreach ($prefijo in @("10.0.0.0/8", "100.64.0.0/10")) {
   $correcta = Get-NetRoute -DestinationPrefix $prefijo -NextHop $Gateway -PolicyStore PersistentStore -ErrorAction SilentlyContinue
   if (-not $correcta) {
-    Get-NetRoute -DestinationPrefix $prefijo -ErrorAction SilentlyContinue | Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+    foreach ($almacen in @("PersistentStore", "ActiveStore")) {
+      Get-NetRoute -DestinationPrefix $prefijo -PolicyStore $almacen -ErrorAction SilentlyContinue |
+        Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+    }
     New-NetRoute -DestinationPrefix $prefijo -InterfaceIndex $ifGw -NextHop $Gateway | Out-Null
   }
 }
