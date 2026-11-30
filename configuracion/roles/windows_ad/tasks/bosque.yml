@@ -1,14 +1,25 @@
 - name: Consultar el estado de pertenencia del servidor
-  ansible.windows.win_powershell:
-    script: |
-      $Ansible.Changed = $false
-      $Ansible.Result = (Get-CimInstance Win32_ComputerSystem).PartOfDomain
+  ansible.windows.win_shell: |
+    $tipo = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Control\ProductOptions' ProductType
+    $dominio = Get-ItemPropertyValue 'HKLM:\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters' Domain -ErrorAction SilentlyContinue
+    if ($tipo -eq 'LanmanNT' -or $dominio) { 'dominio' } else { 'independiente' }
   register: windows_ad_pertenece
+  changed_when: false
 
 - name: Proteger un dominio existente ante credenciales inválidas
   ansible.builtin.assert:
-    that: not windows_ad_pertenece.result
+    that: windows_ad_pertenece.stdout | trim == 'independiente'
     fail_msg: El servidor pertenece a un dominio y el administrador configurado no pudo autenticarse.
+
+- name: Configurar el nombre del servidor antes de promoverlo
+  ansible.windows.win_hostname:
+    name: "{{ inventory_hostname }}"
+  register: windows_ad_nombre
+
+- name: Aplicar el nombre de inventario si Windows requiere reinicio
+  ansible.windows.win_reboot:
+    reboot_timeout: 900
+  when: windows_ad_nombre.reboot_required and not ansible_check_mode
 
 - name: Preparar la contraseña del administrador integrado para la promoción
   ansible.windows.win_user:
