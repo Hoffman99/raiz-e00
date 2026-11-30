@@ -1,10 +1,9 @@
-# Persona 3 · Windows Server 2025 - AD ad.litoralcafe.mx, cliente del NAS (SMB) y agente Zabbix
-# PENDIENTE: lo implementa su responsable. Mantener hosts y tags; agregar roles en configuracion/roles/.
+# Persona 3 · Windows Server 2025, Active Directory y cliente SMB del NAS.
 - name: Windows Server 2025 (BEN-COR)
   hosts: windows
   tags: [windows]
   gather_facts: false
-  tasks:
-    - name: Pendiente de implementar
-      ansible.builtin.debug:
-        msg: "Playbook 50-windows aún sin implementar"
+  roles:
+    - role: windows_ad
+    - role: windows_smb
+      tags: [windows_smb]

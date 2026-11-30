@@ -1,0 +1,28 @@
+- name: Preparar el montaje persistente en el perfil del administrador de dominio
+  vars:
+    ansible_user: '{{ windows_ad_netbios }}\{{ windows_ad_admin }}'
+    ansible_password: "{{ secreto_windows_admin }}"
+    ansible_become: true
+    ansible_become_user: "{{ ansible_user }}"
+    ansible_become_password: "{{ secreto_windows_admin }}"
+  become: true
+  become_method: runas
+  no_log: true
+  block:
+    - name: Guardar la cuenta de solo lectura del NAS en el Administrador de credenciales
+      ansible.windows.win_credential:
+        name: "{{ nas_servidor_smb }}"
+        type: domain_password
+        username: '{{ nas_servidor_smb.split(".")[0] }}\{{ nas_usuario_smb_windows }}'
+        secret: "{{ secreto_samba_admin }}"
+        persistence: local
+        update_secret: on_create
+        state: present
+
+    - name: Mapear la unidad R al recurso de evidencias
+      ansible.windows.win_mapped_drive:
+        letter: R
+        path: '\\{{ nas_servidor_smb }}\{{ nas_recurso_smb }}'
+        username: "{{ nas_usuario_smb_windows }}"
+        password: "{{ secreto_samba_admin }}"
+        state: present

@@ -147,10 +147,62 @@
       register: portal_salud
       failed_when: portal_salud.status != 200 or portal_salud.json.estado | default('') != 'ok'
 
-# - name: Verificaciones de Windows, monitoreo y nube (Persona 3)
-#   hosts: control
-#   tags: [p3]
-#   tasks: [...]
+- name: Verificar Active Directory y acceso al NAS desde BEN-COR
+  hosts: windows
+  tags: [p3, windows]
+  gather_facts: false
+  vars:
+    ansible_user: 'LITORAL\Administrator'
+    ansible_password: "{{ secreto_windows_admin }}"
+  tasks:
+    - name: Comprobar el dominio, el usuario de Córdoba y el reenviador DNS
+      ansible.windows.win_powershell:
+        parameters:
+          Zona: "{{ zona_interna }}"
+          Origen: "{{ dns_servidor }}"
+        script: |
+          param([string] $Zona, [ipaddress] $Origen)
+          $ErrorActionPreference = 'Stop'
+          $Ansible.Changed = $false
+          $dominio = Get-ADDomain
+          if ($dominio.DNSRoot -ne 'ad.litoralcafe.mx' -or $dominio.NetBIOSName -ne 'LITORAL') {
+              throw 'El dominio o NetBIOS no coincide con el contrato.'
+          }
+          $usuario = Get-ADUser -Identity 'turibe'
+          if (-not $usuario.Enabled -or $usuario.DistinguishedName -notlike '*,OU=cordoba,*') {
+              throw 'La cuenta de Córdoba no está activa en su unidad organizativa.'
+          }
+          $reenviador = Get-DnsServerZone -Name $Zona
+          if ($reenviador.ZoneType -ne 'Forwarder' -or $Origen.IPAddressToString -notin @($reenviador.MasterServers | ForEach-Object IPAddressToString)) {
+              throw 'El reenviador del DNS interno no coincide con el contrato.'
+          }
+      no_log: true
+
+    - name: Comprobar la persistencia de R y la lectura del NAS
+      ansible.windows.win_powershell:
+        parameters:
+          Recurso: '\\{{ nas_servidor_smb }}\{{ nas_recurso_smb }}'
+        script: |
+          param([string] $Recurso)
+          $ErrorActionPreference = 'Stop'
+          $Ansible.Changed = $false
+          $unidad = Get-ItemProperty -LiteralPath 'HKCU:\Network\R' -Name RemotePath
+          if ($unidad.RemotePath -ne $Recurso) {
+              throw 'La unidad R no apunta al recurso de evidencias.'
+          }
+          Get-ChildItem -LiteralPath $Recurso | Out-Null
+      vars:
+        ansible_become: true
+        ansible_become_user: "{{ ansible_user }}"
+        ansible_become_password: "{{ secreto_windows_admin }}"
+      become: true
+      become_method: runas
+      no_log: true
+      tags: [windows_smb]
+
+    - name: Mostrar el resultado del controlador de dominio
+      ansible.builtin.debug:
+        msg: "Active Directory y reenviador DNS verificados en BEN-COR"
 
 - name: Verificar RAID del NAS
   hosts: almacenamiento
