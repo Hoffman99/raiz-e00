@@ -14,7 +14,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-05 | Pasar `~/.raiz/` a P2 y P3 por canal privado | P1 | hecha | P1-04 | P2 y P3 confirman .raiz en Windows |
 | P1-06 | `vagrant up` (PC1) y `make control` | P1 | hecha | P1-03, P1-09 | |
 | P1-07 | `make config LIMIT=hq-xal-gw01,hq-xal-idp01` y `make verificar` (DNS, LDAP, Keycloak) | P1 | hecha | P1-06 | PR #2 (5 correcciones). `make verificar`: Red, DNS, LDAP y Keycloak OK; 2a corrida changed=0. PR #2 fusionado (aprobó P3) |
-| P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | pendiente | P2-01, P3-01 | |
+| P1-08 | `~/.ssh/config` con alias pc2/pc3 y `make prereq` | P1 | en curso | P2-01, P3-01 | pc2 OK (`make prereq PCS="pc1 pc2"`). Falta el usuario Windows de P3 y cuál nodo es (western o western-1) |
 | P1-09 | Validar boxes `bento/debian-13` y `gusztavvargadr/windows-server-2025-standard` | P1 | hecha | P1-03 | bento/debian-13 v202510.26.0 OK. La de Windows la valida P3 al descargarla |
 | P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | hecha | P1-09 | "SATA Controller" (AHCI, 14 puertos): el valor por defecto sirve |
 | P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | hecha | P1-07 | Realm importa con `keycloak_mfa_admins: true`; token de prueba OK. Falta probar OTP con un usuario `ti` a mano |
@@ -23,7 +23,7 @@ Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revis
 | P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | bloqueada | — | Se mantiene `e00` hasta que asignen número (2026-11-30) |
 | P1-15 | Revisar PR de P2 (revisión cruzada) | P1 / COORD | en curso | — | #5 aprobado; #7 con cambios pedidos |
 | P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | pendiente | todas | Al final del día |
-| P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | pendiente | P1-07 | 
+| P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | en revisión | P1-07 | PR #10 (declaración de IA y equipo de 3). Faltan RTO medidos en runbook (requiere make rebuild) |
 
 ## Persona 2 (BEN-COA + BEN-HUA, correo, NAS, portal, respaldos, carga)
 
