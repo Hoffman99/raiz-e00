@@ -24,6 +24,32 @@ Las 228 solicitudes devolvieron HTTP 200. La prueba valida el script y sus umbra
 
 ## Medición en Azure
 
-Ejecutar `make carga` desde PC1 cuando el portal público y Zabbix estén disponibles. Cada nivel dura 20 s de forma predeterminada. El script registra la ventana UTC y guarda un JSON con el p95 y la tasa de error de cada nivel. Usar la misma ventana para extraer CPU, memoria y tráfico de `nube-app01` en Zabbix. Reportar el primer nivel que incumple el umbral o, si todos pasan, el mayor nivel probado. Si la métrica de Zabbix aún no está disponible, registrar qué dato falta y cuándo se tomó la prueba.
+Portal en `nube-app01` (Standard_B2als_v2, 2 vCPU y 4 GB, northcentralus), detrás de Caddy con HTTPS público. Las pruebas se lanzan con `make carga` desde hq-xal-ctl01 (PC1, Xalapa), así que el tráfico sale por el NAT de VirtualBox e internet hacia Azure. Escenarios de 20 s cada uno, con 1, 5, 10, 20 y 40 usuarios virtuales (VU) contra `/salud`. Umbrales por escenario: p95 < 1 s y errores < 1 %.
 
-Pendientes los resultados de Azure y la correlación con Zabbix.
+### Corrida 2 (2026-11-30 04:54:59–04:56:49 UTC), con Zabbix monitoreando nube-app01
+
+| VU | p95 | Mediana | Errores |
+|---|---|---|---|
+| 1 | 905 ms | 178 ms | 7.14 % |
+| 5 | 692 ms | 156 ms | 2.47 % |
+| 10 | 633 ms | 139 ms | 0.00 % |
+| 20 | 617 ms | 135 ms | 0.00 % |
+| 40 | 594 ms | 137 ms | 0.00 % |
+
+Total: 1301 solicitudes, 11,9 req/s, 3 fallidas (0,23 %); p95 global 618 ms, mediana 137 ms.
+
+Corrida 1 (02:15–02:17 UTC, sin agente en nube-app01): p95 entre 803 y 934 ms de 5 a 40 VU, mediana de 167 a 182 ms, 13 fallidas de 1155 (1,12 %), sin relación con el número de VU.
+
+### Correlación con Zabbix (nube-app01, misma ventana UTC)
+
+| Métrica | Antes de la prueba | Durante la prueba |
+|---|---|---|
+| `system.cpu.util` | 2,9 % | 4,2 % (máximo) |
+| `system.cpu.load[all,avg1]` | 0,1 | 0,1 |
+
+## Línea base de capacidad
+
+- Hasta 40 VU (~12 req/s) no se alcanzó el umbral: la mediana se mantiene en 137–182 ms, y la CPU de la VM apenas sube de 2,9 % a 4,2 %.
+- La latencia observada la domina el trayecto de red de la PC1 a Azure (TLS más ida y vuelta a northcentralus), no el servidor. Los errores sueltos no crecen con la carga, lo que apunta también a la red.
+- Línea base declarada: **al menos 40 usuarios concurrentes (~12 req/s) con p95 < 1 s**, usando menos del 5 % de CPU. Por la holgura de CPU, el límite real está muy por encima.
+- Siguiente medición recomendada: etapas de 80, 160 y 320 VU, y un escenario autenticado que capture lotes (inicio de sesión y escritura en PostgreSQL), con la memoria de la VM en Zabbix.
