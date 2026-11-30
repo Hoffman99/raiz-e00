@@ -21,6 +21,10 @@ Tres PCs físicas (16 GB c/u) hospedan las sedes como VM de VirtualBox creadas p
 
 Detalle de interfaces y responsables: `docs/contratos.md`. Decisiones: `docs/adr/`.
 
+### Equipo
+
+El proyecto contempla equipos de 4 integrantes con una sede por persona. Nuestro equipo empezó con 4, pero un integrante se dio de baja, así que somos 3 y las 4 sedes más la nube se reparten así: P1 lleva HQ-XAL (más la red, el directorio y la integración), P2 lleva BEN-COA y BEN-HUA, y P3 lleva BEN-COR y la nube. Cada quien puede explicar todo el código; la coordinación del día a día queda en `coordinacion/`.
+
 ## Requisitos
 
 - PC1: Debian 13, `sudo bash scripts/bootstrap-pc1.sh` (VirtualBox, Vagrant, Tailscale, gitleaks).
