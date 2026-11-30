@@ -14,16 +14,33 @@ export TF_VAR_tailscale_authkey="$(leer secreto_tailscale_authkey)"
 export TF_VAR_portal_db_password="$(leer secreto_portal_db)"
 export TF_VAR_llave_publica_ssh="$(cat "$REPO/inventario/llave_ansible.pub")"
 export TF_VAR_equipo="$(python3 -c "import yaml; print(yaml.safe_load(open('$REPO/inventario/group_vars/all/general.yml'))['equipo'])")"
-# Valores no secretos de la nube (dueño P3): cada clave nube_<x> de nube.yml se pasa como TF_VAR_<x>
-# (por ejemplo nube_region -> region, nube_expira -> expira).
-eval "$(python3 - "$REPO/inventario/group_vars/all/nube.yml" <<'PY'
-import shlex, sys, yaml
-datos = yaml.safe_load(open(sys.argv[1])) or {}
-for clave, valor in datos.items():
-    if clave.startswith("nube_") and isinstance(valor, (str, int, float)):
-        print(f"export TF_VAR_{clave[5:]}={shlex.quote(str(valor))}")
+# Valores de la nube sin valor por defecto en OpenTofu. Lista cerrada de variables aceptadas:
+#   - nube.yml (dueño P3, público): nube_region, nube_expira, nube_tamano_vm, ...
+#   - secretos.yml (privado): nube_responsable (matrícula, fuera del repo público)
+# Un TF_VAR_* ya definido en el entorno tiene prioridad. Un YAML inválido detiene el script.
+NUBE_VARS="$(python3 - "$REPO/inventario/group_vars/all/nube.yml" "$SECRETOS" <<'PY'
+import sys, yaml
+aceptadas = ("region", "expira", "responsable", "tamano_vm", "presupuesto_mensual", "correo_presupuesto")
+valores = {}
+for ruta in sys.argv[1:]:
+    datos = yaml.safe_load(open(ruta)) or {}
+    for nombre in aceptadas:
+        v = datos.get("nube_" + nombre)
+        if v is None:
+            continue
+        v = str(v)
+        if "\n" in v or "\0" in v:
+            sys.exit(f"Valor inválido para nube_{nombre}")
+        valores[nombre] = v
+for nombre, v in valores.items():
+    print(f"{nombre}={v}")
 PY
 )"
+while IFS='=' read -r nombre valor; do
+  [ -n "$nombre" ] || continue
+  var="TF_VAR_$nombre"
+  [ -n "${!var:-}" ] || export "$var=$valor"
+done <<< "$NUBE_VARS"
 # AzureRM 4.x exige subscription_id; se toma de la sesión de 'az login' (no es secreto, pero no va al repo).
 # Asignación separada de export: así set -e sí detiene el script si 'az account show' falla.
 if [ -z "${ARM_SUBSCRIPTION_ID:-}" ]; then
