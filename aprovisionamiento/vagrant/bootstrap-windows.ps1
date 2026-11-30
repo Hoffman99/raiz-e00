@@ -11,8 +11,17 @@ Enable-NetFirewallRule -Name "FPS-ICMP4-ERQ-In" -ErrorAction SilentlyContinue
 Get-NetFirewallRule -Name "WINRM-HTTP-In-TCP*" -ErrorAction SilentlyContinue |
   Set-NetFirewallRule -RemoteAddress Any -Profile Any
 
-foreach ($r in @(@("10.0.0.0", "255.0.0.0"), @("100.64.0.0", "255.192.0.0"))) {
-  route delete $r[0] 2>$null | Out-Null
-  route -p add $r[0] mask $r[1] $Gateway | Out-Null
+# Rutas persistentes hacia las otras sedes. Si la ruta correcta ya existe se deja intacta;
+# solo se corrige un prefijo que falte o que apunte a otro siguiente salto.
+$ifGw = (Find-NetRoute -RemoteIPAddress $Gateway | Where-Object InterfaceIndex | Select-Object -First 1).InterfaceIndex
+foreach ($prefijo in @("10.0.0.0/8", "100.64.0.0/10")) {
+  $correcta = Get-NetRoute -DestinationPrefix $prefijo -NextHop $Gateway -PolicyStore PersistentStore -ErrorAction SilentlyContinue
+  if (-not $correcta) {
+    foreach ($almacen in @("PersistentStore", "ActiveStore")) {
+      Get-NetRoute -DestinationPrefix $prefijo -PolicyStore $almacen -ErrorAction SilentlyContinue |
+        Remove-NetRoute -Confirm:$false -ErrorAction SilentlyContinue
+    }
+    New-NetRoute -DestinationPrefix $prefijo -InterfaceIndex $ifGw -NextHop $Gateway | Out-Null
+  }
 }
 Write-Output "bootstrap RAIZ listo en $env:COMPUTERNAME"
