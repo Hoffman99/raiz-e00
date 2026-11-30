@@ -1,4 +1,4 @@
 # URLs de las aplicaciones integradas con SSO. Cada responsable ajusta la suya.
-portal_url: "https://raiz-{{ equipo }}-trazabilidad.example"   # Persona 3: poner la URL HTTPS real de Azure
+portal_url: "https://raiz-{{ equipo }}-trazabilidad.northcentralus.cloudapp.azure.com"   # salida portal_url de OpenTofu
 webmail_url: "http://10.10.17.20"                              # Persona 2 (opcional)
 zabbix_url: "http://10.10.49.30"                               # Persona 3
