@@ -24,7 +24,7 @@
 
 - name: Montar las evidencias del NAS en el cliente Linux
   ansible.posix.mount:
-    src: "//{{ hostvars['ben-coa-nas01'].ip }}/{{ nas_recurso_smb }}"
+    src: "//{{ nas_servidor_smb }}/{{ nas_recurso_smb }}"
     path: "{{ nas_ruta_cliente }}"
     fstype: cifs
     opts: "credentials={{ nas_archivo_credenciales }},vers=3.1.1,ro,nosuid,nodev,_netdev"

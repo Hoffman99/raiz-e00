@@ -21,3 +21,4 @@ nas_cuentas_demostracion:
   - {usuario: turibe, grupos: [planta-cordoba, calidad-exportacion]}
 nas_ruta_cliente: /mnt/raiz-evidencias
 nas_archivo_credenciales: /etc/samba/raiz-evidencias.cred
+nas_servidor_smb: "ben-coa-nas01.{{ zona_interna }}"

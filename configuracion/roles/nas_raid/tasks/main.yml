@@ -70,7 +70,8 @@
   ansible.builtin.lineinfile:
     path: /etc/mdadm/mdadm.conf
     regexp: "^ARRAY\\s+.*UUID={{ nas_raid_uuid | regex_escape }}(?:\\s|$)"
-    line: "ARRAY {{ nas_dispositivo_raid }} UUID={{ nas_raid_uuid }}"
+    line: "ARRAY {{ nas_dispositivo_raid }} metadata=1.2 UUID={{ nas_raid_uuid }}"
+  notify: Regenerar initramfs del NAS
 
 - name: Preparar el sistema de archivos sin sobrescribir firmas existentes
   community.general.filesystem:
@@ -83,5 +84,5 @@
     path: "{{ nas_punto_montaje }}"
     src: "{{ nas_dispositivo_raid }}"
     fstype: ext4
-    opts: defaults
+    opts: defaults,nofail
     state: mounted
