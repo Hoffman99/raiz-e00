@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 21:50 (COORD). Entrega: 2026-11-30.
+Última actualización: 2026-11-29 22:20 (COORD). Entrega: 2026-11-30.
 
 ## Plan para la entrega del 2026-11-30 (H3)
 
@@ -51,12 +51,12 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 | P2-01 | `scripts/bootstrap-windows.ps1 -Pc pc2 ...` y entrar a Tailscale | P2 | hecha | P1-01, P1-02 | Tailscale: `asus-tuf-gaming` |
 | P2-02 | `vagrant box add bento/debian-13`, `vagrant up` y `preparar-control.sh minimo` en `ben-coa-gw01` | P2 | hecha | P2-01, P1-05 | |
 | P2-03 | Correo (`30-correo.yml`): Postfix, Dovecot con LDAP (`bind-correo`), OpenDKIM `raiz2026`, relay 10/8 y 100.64/10, buzón `alertas@`, bloque P2 de `verificar.yml` | P2 | hecha | P2-02, P1-07 | PR #5 (borrador): revisado por COORD; fusionado; verificado desde ctl01 (changed=0, verificar -t p2 OK) |
-| P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | en revisión | P2-02, P1-10 | PR #7 (borrador): Cambios pedidos: write list, initramfs+nofail, FQDN. Montaje Windows lo hace P3-04. Desbloquea P3-04 (montaje Windows) |
-| P2-05 | Portal (`contenedores/portal/`, `70-portal.yml`): Flask/FastAPI + PostgreSQL, OIDC, `/salud`, Caddy 443 | P2 | en curso | P1-07, P3-03 | Rama `p2/portal`. La imagen se puede hacer antes |
+| P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | hecha | P2-02, P1-10 | PR #7 (borrador): PR #7 fusionado (write list, initramfs+nofail, FQDN, probado con reload). Montaje Windows lo hace P3-04. Desbloquea P3-04 (montaje Windows) |
+| P2-05 | Portal (`contenedores/portal/`, `70-portal.yml`): Flask/FastAPI + PostgreSQL, OIDC, `/salud`, Caddy 443 | P2 | en curso | P1-07, P3-03 | PR #12 (borrador): código revisado; espera nube-app01 |
 | P2-06 | Respaldos (`80-respaldos.yml`): restic al NAS y a Azure Blob, timer, restauración probada | P2 | pendiente | P2-04, P2-05, P3-03 | Rama `p2/respaldos` |
 | P2-07 | Carga (`pruebas/carga/`): k6 `portal.js`, `ejecutar.sh`, `docs/informe-rendimiento.md` | P2 | pendiente | P2-05, P3-05 | |
-| P2-08 | `docs/adr/ADR-005-contenedores.md`, filas en `runbook.md` y `declaracion-ia.md` | P2 | pendiente | P2-03 | |
-| P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | pendiente | — | Pendiente: PR #3 de P3 |
+| P2-08 | `docs/adr/ADR-005-contenedores.md`, filas en `runbook.md` y `declaracion-ia.md` | P2 | hecha | P2-03 | PR #13 fusionado; falta RTO medido de mail01 y nas01 |
+| P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | en curso | — | PR #3 revisado (validate OK); aprueba cuando salga de borrador |
 
 ## Persona 3 (BEN-COR + nube, Windows, Zabbix)
 
