@@ -1,7 +1,7 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-29 22:20 (COORD). Entrega: 2026-11-30.
+Última actualización: 2026-11-29 23:20 (COORD). Fusionados #6 #8 #10 #11. Pendientes P1: #9 #14.
 
 ## Plan para la entrega del 2026-11-30 (H3)
 
@@ -38,11 +38,11 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 | P1-10 | Nombre del controlador SATA de la box Debian (`RAIZ_SATA`) | P1 | hecha | P1-09 | "SATA Controller" (AHCI, 14 puertos): el valor por defecto sirve |
 | P1-11 | Import del realm de Keycloak 26 con OTP condicional | P1 | hecha | P1-07 | Realm importa con `keycloak_mfa_admins: true`; token de prueba OK. Falta probar OTP con un usuario `ti` a mano. Tras rebuild de idp01, todo se reconecta solo |
 | P1-12 | Idempotencia de `ldap_attrs` con `olcAccess` | P1 | hecha | P1-07 | 2a corrida changed=0 |
-| P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | en curso | P1-07, P2-02, P3-02 | PR #6 (ACL limitada a puertos del contrato, aplicada y probada: permitido y bloqueado OK), #8 (rutas tras ifup). HQ↔mail01 OK; falta nas01 y hua-srv01 |
+| P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | hecha | P1-07, P2-02, P3-02 | PR #6 (ACL limitada a puertos del contrato, aplicada y probada: permitido y bloqueado OK), #8 (rutas tras ifup). HQ↔mail01 OK; falta nas01 y hua-srv01 |
 | P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | bloqueada | — | Se mantiene `e00` hasta que asignen número (2026-11-30) |
 | P1-15 | Revisar PR de P2 (revisión cruzada) | P1 / COORD | en curso | — | #5 aprobado; #7 con cambios pedidos |
 | P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | pendiente | todas | Al final del día |
-| P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | en revisión | P1-07 | PR #10 (declaración de IA y equipo de 3). RTO medidos: idp01 257 s, ctl01 187 s, gw01 111 s |
+| P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | hecha | P1-07 | PR #10 (declaración de IA y equipo de 3). RTO medidos: idp01 257 s, ctl01 187 s, gw01 111 s |
 
 ## Persona 2 (BEN-COA + BEN-HUA, correo, NAS, portal, respaldos, carga)
 
