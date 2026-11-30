@@ -7,7 +7,7 @@
   'mail IN A ' ~ mail_ip,
   '@ IN TXT "v=spf1 mx ip4:' ~ mail_ip ~ ' -all"',
   '_dmarc IN TXT "v=DMARC1; p=quarantine; adkim=s; aspf=s; rua=mailto:dmarc@' ~ dominio_correo ~ '"',
-  dkim_selector ~ '._domainkey IN TXT ( "v=DKIM1; k=rsa; " "' ~ (dkim_partes | join('" "')) ~ '" )',
+  dkim_selector ~ '._domainkey IN TXT ( "v=DKIM1; k=rsa; p=" "' ~ (dkim_partes | join('" "')) ~ '" )',
 ] %}
 {% for x in dns_registros_extra_correo %}{% set ns.r = ns.r + [x.nombre ~ ' IN ' ~ x.tipo ~ ' ' ~ x.valor] %}{% endfor %}
 ; Gestionado por Ansible (rol dns) - zona {{ dominio_correo }}

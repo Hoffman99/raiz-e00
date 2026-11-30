@@ -30,6 +30,36 @@
     path: /etc/dhcpcd.conf
     line: nohook resolv.conf
   when: base_resolver and base_dhcp.results[0].stat.exists
+  register: base_dhcpcd_conf
+
+# Aun con "nohook resolv.conf", dhcpcd regenera /etc/resolv.conf al arrancar (vagrant reload)
+# y lo deja sin servidores. Lo que esté en resolv.conf.head se antepone siempre.
+- name: Resolvedor DNS interno también en resolv.conf.head (lo respeta dhcpcd)
+  ansible.builtin.copy:
+    dest: /etc/resolv.conf.head
+    mode: "0644"
+    content: |
+      # Gestionado por Ansible (rol base)
+      search {{ zona_interna }}
+      nameserver {{ resolver_primario }}
+      nameserver 10.0.2.3
+      options timeout:2 attempts:2
+  when: base_resolver and base_dhcp.results[0].stat.exists
+  register: base_resolv_head
+
+- name: Comprobar si falta el resolvedor interno
+  ansible.builtin.command: grep -qx "nameserver {{ resolver_primario }}" /etc/resolv.conf
+  register: base_resolv_falta
+  changed_when: false
+  failed_when: false
+  when: base_resolver and base_dhcp.results[0].stat.exists
+
+# dhcpcd lo lanza ifupdown (sin unidad de systemd) y no relee su configuración solo.
+- name: Recargar la configuración de dhcpcd
+  ansible.builtin.command: dhcpcd -n
+  when: >-
+    base_dhcpcd_conf is changed or base_resolv_head is changed or
+    (base_resolv_falta.rc is defined and base_resolv_falta.rc != 0)
 
 - name: Evitar que dhclient sobrescriba el resolvedor
   ansible.builtin.lineinfile:
