@@ -61,7 +61,21 @@
         "saml_signature_algorithm": "RSA_SHA256",
         "saml_assertion_consumer_url_post": "{{ zabbix_url }}/index_sso.php?acs",
         "saml_single_logout_service_url_redirect": "{{ zabbix_url }}/index_sso.php?sls"
-      }
+      },
+      "protocolMappers": [
+        {
+          "name": "username",
+          "protocol": "saml",
+          "protocolMapper": "saml-user-property-mapper",
+          "consentRequired": false,
+          "config": {
+            "user.attribute": "username",
+            "attribute.name": "username",
+            "attribute.nameformat": "Basic",
+            "friendly.name": "username"
+          }
+        }
+      ]
     },
     {
       "clientId": "verificacion",
