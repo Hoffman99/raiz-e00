@@ -140,3 +140,43 @@
 #   hosts: control
 #   tags: [p3]
 #   tasks: [...]
+
+- name: Verificar RAID del NAS
+  hosts: almacenamiento
+  tags: [p2, almacenamiento]
+  gather_facts: false
+  tasks:
+    - name: Leer el estado del RAID
+      ansible.builtin.command: cat /proc/mdstat
+      register: nas_estado_mdstat
+      changed_when: false
+      failed_when: "'[4/4] [UUUU]' not in nas_estado_mdstat.stdout"
+
+    - name: Verificar que el sistema de archivos esté montado
+      ansible.builtin.command:
+        argv: [mountpoint, --quiet, "{{ nas_punto_montaje }}"]
+      changed_when: false
+
+- name: Verificar el montaje SMB en el cliente de Huatusco
+  hosts: clientes_nas:&linux
+  tags: [p2, almacenamiento]
+  gather_facts: false
+  tasks:
+    - name: Consultar el montaje CIFS en modo lectura
+      ansible.builtin.command:
+        argv: [findmnt, --mountpoint, "{{ nas_ruta_cliente }}", --noheadings, --output, 'FSTYPE,OPTIONS']
+      register: nas_cliente_montaje
+      changed_when: false
+      failed_when: >-
+        nas_cliente_montaje.rc != 0 or
+        not nas_cliente_montaje.stdout.startswith('cifs ') or
+        not (nas_cliente_montaje.stdout is search('(?:[ ,])ro(?:,|$)'))
+
+    - name: Comprobar lectura de las evidencias de las tres plantas
+      ansible.builtin.command:
+        argv: [ls, -1, "{{ nas_ruta_cliente }}"]
+      register: nas_cliente_contenido
+      changed_when: false
+      failed_when: >-
+        nas_cliente_contenido.rc != 0 or
+        (nas_plantas | map(attribute='nombre') | difference(nas_cliente_contenido.stdout_lines) | length > 0)
