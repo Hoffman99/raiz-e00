@@ -71,7 +71,9 @@
       nameserver {{ resolver_primario }}
       nameserver 10.0.2.3
       options timeout:2 attempts:2
-  when: base_resolver
+  # Donde hay dhcpcd, él regenera resolv.conf en cada renovación anteponiendo resolv.conf.head,
+  # así que escribirlo aquí cambiaba en cada corrida: solo se escribe directo con dhclient.
+  when: base_resolver and not base_dhcp.results[0].stat.exists
 
 # Después del resolvedor: si resolv.conf llegó vacío (vagrant reload), apt fallaba antes de repararlo.
 - name: Paquetes base

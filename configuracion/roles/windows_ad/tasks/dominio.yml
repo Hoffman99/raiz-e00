@@ -7,8 +7,10 @@
 
 - name: Usar el DNS del controlador de dominio en Windows
   ansible.windows.win_dns_client:
-    adapter_names: '*'
-    dns_servers: [127.0.0.1]
+    # '*' incluía el adaptador Loopback, que no acepta DNS, y el módulo cambiaba en cada corrida.
+    # ::1 es el que agrega la promoción a DC; declararlo evita que se pelee con él.
+    adapter_names: [Ethernet, Ethernet 2]
+    dns_servers: [127.0.0.1, '::1']
 
 - name: Configurar el reenviador condicional hacia el DNS de HQ-XAL
   ansible.windows.win_powershell:
