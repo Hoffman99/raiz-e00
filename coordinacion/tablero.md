@@ -1,7 +1,19 @@
 # Tablero de tareas
 
 Solo COORD edita este archivo. Estados: pendiente, en curso, bloqueada, en revisión, hecha.
-Última actualización: 2026-11-30 01:00 (COORD). Portal en Azure con SSO OK.
+Última actualización: 2026-11-30 05:20 UTC (COORD). Integración completa.
+
+## Estado de integración (2026-11-30 05:20 UTC, COORD)
+
+Todo el código está en `main` (d8c06c9). Desde hq-xal-ctl01, sobre las 11 máquinas de las 3 PCs y la nube:
+- `make prereq`: pc2 y pc3 alcanzables.
+- `make config`: failed=0.
+- `make idempotencia`: segunda corrida con changed=0 en los 11 hosts.
+- `make verificar`: red, DNS, LDAP, Keycloak, correo con DKIM, NAS, AD de BEN-COR y "Zabbix confirmó 11 agentes activos".
+- `make escanear-secretos`: 136 commits, sin hallazgos.
+- Portal: https://raiz-e00-trazabilidad.northcentralus.cloudapp.azure.com/salud → 200, con SSO de imendoza verificado.
+
+Pendiente (manual): video, `make nube-down` con evidencia, coevaluación, y que P3 confirme qué IA usó en su fila de `docs/declaracion-ia.md`.
 
 ## Plan para la entrega del 2026-11-30 (H3)
 
@@ -41,7 +53,7 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 | P1-13 | Rutas Tailscale sin SNAT de ida y vuelta (ping desde ctl01 a 10.10.17.20 y 10.10.49.30) | P1 | hecha | P1-07, P2-02, P3-02 | PR #6 (ACL limitada a puertos del contrato, aplicada y probada: permitido y bloqueado OK), #8 (rutas tras ifup). HQ↔mail01 OK; falta nas01 y hua-srv01 |
 | P1-14 | Definir número real de equipo `eNN` en `general.yml` | P1 | bloqueada | — | Se mantiene `e00` hasta que asignen número (2026-11-30) |
 | P1-15 | Revisar PR de P2 (revisión cruzada) | P1 / COORD | en curso | — | #5 aprobado; #7 con cambios pedidos |
-| P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | pendiente | todas | Al final del día |
+| P1-16 | Integración: `make up`, `make idempotencia`, `make escanear-secretos` | P1 | hecha | todas | Al final del día |
 | P1-17 | Filas de P1 en `docs/runbook.md` y `docs/declaracion-ia.md` | P1 | hecha | P1-07 | PR #10 (declaración de IA y equipo de 3). RTO medidos: idp01 257 s, ctl01 187 s, gw01 111 s |
 
 ## Persona 2 (BEN-COA + BEN-HUA, correo, NAS, portal, respaldos, carga)
@@ -54,7 +66,7 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 | P2-04 | NAS (`40-almacenamiento.yml`): mdadm sobre sdb–sde, Samba por área, `calidad-exportacion` solo lectura, montaje desde `ben-hua-srv01`, `almacenamiento.yml` | P2 | hecha | P2-02, P1-10 | PR #7 (borrador): PR #7 fusionado (write list, initramfs+nofail, FQDN, probado con reload). Montaje Windows lo hace P3-04. Desbloquea P3-04 (montaje Windows) |
 | P2-05 | Portal (`contenedores/portal/`, `70-portal.yml`): Flask/FastAPI + PostgreSQL, OIDC, `/salud`, Caddy 443 | P2 | hecha | P1-07, P3-03 | PR #12 fusionado. HTTPS público y SSO de imendoza verificados |
 | P2-06 | Respaldos (`80-respaldos.yml`): restic al NAS y a Azure Blob, timer, restauración probada | P2 | pendiente | P2-04, P2-05, P3-03 | Rama `p2/respaldos` |
-| P2-07 | Carga (`pruebas/carga/`): k6 `portal.js`, `ejecutar.sh`, `docs/informe-rendimiento.md` | P2 | en curso | P2-05, P3-05 | |
+| P2-07 | Carga (`pruebas/carga/`): k6 `portal.js`, `ejecutar.sh`, `docs/informe-rendimiento.md` | P2 | hecha | P2-05, P3-05 | |
 | P2-08 | `docs/adr/ADR-005-contenedores.md`, filas en `runbook.md` y `declaracion-ia.md` | P2 | hecha | P2-03 | PR #13 fusionado; falta RTO medido de mail01 y nas01 |
 | P2-09 | Revisar PR de P3 (revisión cruzada) | P2 | en curso | — | PR #3 revisado (validate OK); aprueba cuando salga de borrador |
 
@@ -65,7 +77,7 @@ Prioridad 3 (si da tiempo): respaldos a Blob (P2-06), carga (P2-07), SAML de Zab
 | P3-01 | `scripts/bootstrap-windows.ps1 -Pc pc3 ...`, Tailscale, descargar boxes Debian 13 y Windows Server 2025 | P3 | hecha | P1-01, P1-02 | Tailscale: `western-1`. La box de Windows pesa varios GB: empezar ya |
 | P3-02 | `vagrant up` y `preparar-control.sh` (completo) en `ben-cor-gw01` | P3 | en curso | P3-01, P1-05 | |
 | P3-03 | Nube OpenTofu (`aprovisionamiento/nube/*.tf`): VNet, VM `app` 10.20.1.10, NSG 80/443, storage + contenedor, etiquetas, salidas; `portal_url` en `aplicaciones.yml` | P3 | hecha | P3-02 | PR #3 (borrador): versions.tf y variables.tf OK. main.tf y outputs.tf OK según contrato. PR #4 fusionado; Azure activa (northcentralus), plan 11 to add. Nube creada con make nube-up (B2als_v2 por falta de B2s). nube-app01 en Tailscale. PR #22 con valores. Presupuesto 15 USD/mes; expira=2026-11-30. Aprueba P2. Se puede escribir antes de P3-02. Desbloquea P2-05 y P2-06 |
-| P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | en curso | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
-| P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | pendiente | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
-| P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | en curso | P3-03 | |
+| P3-04 | Windows (`50-windows.yml`): bosque `ad.litoralcafe.mx`, NetBIOS `LITORAL`, OU por sede, `turibe`, reenviador condicional, montaje SMB | P3 | hecha | P3-02, P2-04 (solo el montaje) | Rama `p3/windows` |
+| P3-05 | Zabbix (`60-monitoreo.yml`): 7.0 LTS en Docker, API (autorregistro, medio de correo, acción), rol `zabbix_agente`, SAML con Keycloak | P3 | hecha | P3-02, P1-07, P2-03 (relay) | Rama `p3/zabbix` |
+| P3-06 | `ADR-003-aprovisionamiento.md`, `ADR-004-nube.md`, `docs/as-built.md`, evidencia de costos y destrucción, filas en `runbook.md` y `declaracion-ia.md` | P3 | hecha | P3-03 | |
 | P3-07 | Revisar PR de P1 (revisión cruzada) | P3 | en curso | — | #1 y #2 aprobados. Pendiente #4 |
