@@ -8,7 +8,7 @@ Cada integrante agrega una fila por cada pieza en la que usó IA. "Cómo se veri
 
 | 2026-11-29 | P2 | Rol de correo, playbook 30 y bloque de correo de verificar.yml | Codex (OpenAI) | Configuración Postfix, Dovecot, OpenDKIM y verificación funcional | Dos corridas en ben-coa-mail01 con changed=0. La prueba SMTP/IMAPS verificó DKIM en ambos mensajes |
 | 2026-11-29 | P2 | Roles del NAS y cliente, playbook 40 y bloque de almacenamiento de verificar.yml | Codex (OpenAI) | RAID 5, Samba, montaje CIFS y verificación | Dos corridas en PC2. RAID [4/4] y lectura de las tres plantas desde ben-hua-srv01 |
-| 2026-11-29 | P2 | contenedores/portal y playbook 70 | Codex (OpenAI) | Portal Flask, datos en PostgreSQL, integración OIDC y Compose | Imagen construida con Docker Compose. /salud respondió 200 y la captura sin sesión devolvió 401. Integración en Azure pendiente |
+| 2026-11-29 | P2 | contenedores/portal y playbook 70 | Codex (OpenAI) | Portal Flask, datos en PostgreSQL, integración OIDC y Compose | Docker Compose local: /salud 200, login real con Keycloak de HQ-XAL y captura en PostgreSQL. Caddy sirvió HTTPS con CA de prueba. Integración en Azure pendiente |
 | 2026-11-29 | P2 | ADR-005 y filas de P2 en runbook.md | Codex (OpenAI) | Borrador de decisiones, recuperación y registro de pruebas | Contrastado con contratos.md, Makefile y los resultados de correo y NAS. RTO aún pendiente de medición |
 
 ## Fuentes y plantillas de terceros
