@@ -167,7 +167,7 @@
           }
       no_log: true
 
-    - name: Comprobar la unidad R y la lectura del NAS con el perfil interactivo
+    - name: Comprobar la persistencia de R y la lectura del NAS
       ansible.windows.win_powershell:
         parameters:
           Recurso: '\\{{ nas_servidor_smb }}\{{ nas_recurso_smb }}'
@@ -175,11 +175,11 @@
           param([string] $Recurso)
           $ErrorActionPreference = 'Stop'
           $Ansible.Changed = $false
-          $unidad = Get-SmbMapping -LocalPath 'R:'
+          $unidad = Get-ItemProperty -LiteralPath 'HKCU:\Network\R' -Name RemotePath
           if ($unidad.RemotePath -ne $Recurso) {
               throw 'La unidad R no apunta al recurso de evidencias.'
           }
-          Get-ChildItem -LiteralPath 'R:\' | Out-Null
+          Get-ChildItem -LiteralPath $Recurso | Out-Null
       vars:
         ansible_become: true
         ansible_become_user: "{{ ansible_user }}"
