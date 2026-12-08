@@ -27,6 +27,8 @@ Usar Docker Compose para el portal Flask, PostgreSQL y Caddy. Keycloak y Zabbix 
 
 Compose permite probar el portal con la misma imagen en local y en Azure. Caddy administra el certificado para el FQDN de Azure y el volumen de PostgreSQL persiste al sustituir contenedores. La pérdida de la VM requiere restaurar la base desde un respaldo. El inicio de sesión exige que tanto el navegador como el portal alcancen el Keycloak interno por la red del laboratorio.
 
+Samba, que corre como servicio del sistema, usa cuentas locales y no el directorio LDAP. Un Samba en modo `standalone server` solo puede validar contra LDAP si el directorio tiene el esquema de Samba (hashes NT de cada usuario), y el OpenLDAP del proyecto no lo incluye. Las cuentas y los grupos de demostración se declaran en `inventario/group_vars/all/almacenamiento.yml` y Ansible las crea en el NAS. El costo aceptado es que esas contraseñas viven fuera del directorio y se administran aparte.
+
 ## Fuentes consultadas
 
 - [Docker Compose](https://docs.docker.com/compose/)
