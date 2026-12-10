@@ -21,7 +21,7 @@ RED = (ENV["RAIZ_RED"] || (File.read(File.join(RAIZ_DIR, ".raiz-red")).strip res
 RED_MODO = RED.empty? ? "tailscale" : RED
 abort("RAIZ_RED debe ser tailscale o lan") unless %w[tailscale lan].include?(RED_MODO)
 WG_PUERTO = 51820
-SSH_LAN_PUERTO = 2201
+SSH_LAN_PUERTO = 2522   # fuera del rango 2200-2250 que Vagrant usa para su SSH interno
 
 # Recorre el inventario y junta todos los hosts con sus variables.
 def recolectar(nodo, acc)

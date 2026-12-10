@@ -1,5 +1,5 @@
-# En modo de red "lan", Ansible entra a cada gateway por el switch (IP de su PC, puerto 2201
+# En modo de red "lan", Ansible entra a cada gateway por el switch (IP de su PC, puerto 2522
 # reenviado por Vagrant) y no por la red de la sede: así puede configurar el túnel WireGuard
 # aunque el túnel todavía no exista. En modo "tailscale" se usa la IP de la sede, como siempre.
 ansible_host: "{{ red_lan_pcs[pc] if red_modo == 'lan' else ip }}"
-ansible_port: "{{ 2201 if red_modo == 'lan' else 22 }}"
+ansible_port: "{{ 2522 if red_modo == 'lan' else 22 }}"
