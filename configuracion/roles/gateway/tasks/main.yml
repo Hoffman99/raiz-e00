@@ -13,7 +13,7 @@
     sysctl_file: /etc/sysctl.d/99-raiz.conf
     reload: true
 
-- name: Regla de ajuste de MSS (MTU de Tailscale = 1280)
+- name: Regla de ajuste de MSS (según la MTU del túnel: Tailscale 1280, WireGuard 1380)
   ansible.builtin.copy:
     dest: /etc/raiz-mss.nft
     mode: "0644"

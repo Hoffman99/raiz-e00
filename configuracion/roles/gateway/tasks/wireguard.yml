@@ -17,7 +17,7 @@
         k = K.from_private_bytes(base64.b64decode(sys.stdin.read().strip()));
         print(base64.b64encode(k.public_key().public_bytes(s.Encoding.Raw, s.PublicFormat.Raw)).decode())
     stdin: "{{ lookup('vars', 'secreto_wg_' ~ (item | replace('-', '_'))) }}"
-  loop: "{{ groups['gateways'] }}"
+  loop: "{{ groups['gateways'] + groups['nube'] }}"
   register: gateway_wg_calculo
   delegate_to: localhost
   become: false
@@ -28,6 +28,21 @@
 - name: Tabla de llaves públicas por gateway
   ansible.builtin.set_fact:
     gateway_wg_publicas: "{{ dict(gateway_wg_calculo.results | map(attribute='item') | zip(gateway_wg_calculo.results | map(attribute='stdout'))) }}"
+
+# La nube solo entra al túnel si existe: su nombre de Azure resuelve. Se usa la IP (no el
+# nombre) como Endpoint para que wg0 arranque aunque después se destruya la nube.
+- name: Buscar la IP pública de la nube
+  ansible.builtin.command: getent ahostsv4 {{ portal_url | urlsplit('hostname') }}
+  register: gateway_wg_nube_dns
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+  failed_when: false
+
+- name: Decidir si la nube entra al túnel
+  ansible.builtin.set_fact:
+    gateway_wg_nube_ip: "{{ (gateway_wg_nube_dns.stdout_lines | first | default('')).split() | first | default('') }}"
 
 - name: Paquete de WireGuard
   ansible.builtin.apt:

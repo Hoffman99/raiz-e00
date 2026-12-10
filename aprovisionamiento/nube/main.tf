@@ -51,6 +51,22 @@ resource "azurerm_network_security_group" "app" {
     source_address_prefix      = "Internet"
     destination_address_prefix = "10.20.1.10"
   }
+
+  # Modo lan: el gateway de Xalapa (detrás del NAT de la universidad) inicia el túnel hacia aquí.
+  dynamic "security_rule" {
+    for_each = var.red_modo == "lan" ? [1] : []
+    content {
+      name                       = "permitir-wireguard"
+      priority                   = 110
+      direction                  = "Inbound"
+      access                     = "Allow"
+      protocol                   = "Udp"
+      source_port_range          = "*"
+      destination_port_range     = tostring(var.wg_puerto)
+      source_address_prefix      = "Internet"
+      destination_address_prefix = "10.20.1.10"
+    }
+  }
 }
 
 resource "azurerm_subnet_network_security_group_association" "app" {
@@ -105,6 +121,10 @@ resource "azurerm_linux_virtual_machine" "app" {
   custom_data = base64encode(templatefile("${path.module}/cloud-init.yaml.tftpl", {
     tailscale_authkey = var.tailscale_authkey
     llave_publica_ssh = trimspace(var.llave_publica_ssh)
+    red_modo          = var.red_modo
+    wg_privada        = var.wg_privada
+    wg_publica_hub    = var.wg_publica_hub
+    wg_puerto         = var.wg_puerto
   }))
 
   os_disk {

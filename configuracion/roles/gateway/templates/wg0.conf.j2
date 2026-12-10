@@ -4,12 +4,23 @@ Address = {{ wg_ip }}/24
 ListenPort = {{ wg_puerto }}
 PrivateKey = {{ lookup('vars', 'secreto_wg_' ~ (inventory_hostname | replace('-', '_'))) }}
 MTU = 1380
+{% set nube = groups['nube'] | first %}
+{% set nube_redes = [hostvars[nube].wg_ip ~ '/32'] + hostvars[nube].rutas_anunciadas %}
 {% for par in groups['gateways'] | difference([inventory_hostname]) %}
 
 # {{ par }} ({{ hostvars[par].pc }})
 [Peer]
 PublicKey = {{ gateway_wg_publicas[par] }}
 Endpoint = {{ red_lan_pcs[hostvars[par].pc] }}:{{ wg_puerto }}
-AllowedIPs = {{ ([hostvars[par].wg_ip ~ '/32'] + hostvars[par].rutas_anunciadas) | join(', ') }}
+AllowedIPs = {{ ([hostvars[par].wg_ip ~ '/32'] + hostvars[par].rutas_anunciadas + (nube_redes if (par == wg_hub_nube and gateway_wg_nube_ip) else [])) | join(', ') }}
 PersistentKeepalive = 25
 {% endfor %}
+{% if inventory_hostname == wg_hub_nube and gateway_wg_nube_ip %}
+
+# {{ nube }} (Azure). Este gateway inicia el túnel: la nube no puede entrar al NAT de la universidad.
+[Peer]
+PublicKey = {{ gateway_wg_publicas[nube] }}
+Endpoint = {{ gateway_wg_nube_ip }}:{{ wg_puerto }}
+AllowedIPs = {{ nube_redes | join(', ') }}
+PersistentKeepalive = 25
+{% endif %}

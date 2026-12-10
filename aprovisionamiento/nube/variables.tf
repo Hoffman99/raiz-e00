@@ -108,3 +108,34 @@ variable "correo_presupuesto" {
     error_message = "Indica un correo válido para las notificaciones del presupuesto."
   }
 }
+
+# ---- Modo de red "lan" (sin Tailscale): la VM es un par WireGuard del gateway de Xalapa ----
+variable "red_modo" {
+  description = "Cómo se une la nube a las sedes: tailscale o lan (WireGuard directo)."
+  type        = string
+  default     = "tailscale"
+
+  validation {
+    condition     = contains(["tailscale", "lan"], var.red_modo)
+    error_message = "red_modo debe ser tailscale o lan."
+  }
+}
+
+variable "wg_privada" {
+  description = "Llave privada WireGuard de nube-app01 (solo modo lan)."
+  type        = string
+  sensitive   = true
+  default     = ""
+}
+
+variable "wg_publica_hub" {
+  description = "Llave pública WireGuard del gateway de Xalapa, el que se conecta a la nube (solo modo lan)."
+  type        = string
+  default     = ""
+}
+
+variable "wg_puerto" {
+  description = "Puerto UDP en el que escucha WireGuard en la VM de Azure (solo modo lan)."
+  type        = number
+  default     = 51820
+}

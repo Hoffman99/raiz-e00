@@ -96,11 +96,11 @@ azure-login: ## Inicia sesión en Azure dentro de ctl01 (una vez por VM)
 	@$(CTL) "az login --use-device-code"
 
 nube-up: ## Crea los recursos de nube con OpenTofu
-	@if [ -f aprovisionamiento/nube/main.tf ]; then $(CTL) "cd /raiz && bash scripts/tofu.sh apply"; \
+	@if [ -f aprovisionamiento/nube/main.tf ]; then $(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/tofu.sh apply"; \
 	 else echo "aprovisionamiento/nube aún vacío (Persona 3): se omite"; fi
 
 nube-down: ## Destruye los recursos de nube con OpenTofu (obligatorio al cierre)
-	@if [ -f aprovisionamiento/nube/main.tf ]; then $(CTL) "cd /raiz && bash scripts/tofu.sh destroy"; fi
+	@if [ -f aprovisionamiento/nube/main.tf ]; then $(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/tofu.sh destroy"; fi
 
 config: ## Configura todo con Ansible (LIMIT=host|grupo, TAGS=etiqueta)
 	@$(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/ansible.sh configuracion/site.yml $(if $(LIMIT),-l '$(LIMIT)') $(if $(TAGS),-t '$(TAGS)')"
@@ -119,7 +119,7 @@ rebuild: ## Simulacro: reconstruye un host (HOST=ben-coa-mail01) y mide el tiemp
 	  pc1) vagrant destroy -f $(HOST) && vagrant up $(HOST) ;;
 	  pc2) ssh $(SSH_OPTS) $(PC2_SSH) "$(REMOTO) -Accion rebuild -Maquina $(HOST)" ;;
 	  pc3) ssh $(SSH_OPTS) $(PC3_SSH) "$(REMOTO) -Accion rebuild -Maquina $(HOST)" ;;
-	  nube) $(CTL) "cd /raiz && bash scripts/tofu.sh apply -replace=azurerm_linux_virtual_machine.app" ;;
+	  nube) $(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/tofu.sh apply -replace=azurerm_linux_virtual_machine.app" ;;
 	esac
 	if [ "$(HOST)" = hq-xal-ctl01 ]; then $(MAKE) --no-print-directory control; fi
 	$(MAKE) --no-print-directory config LIMIT=$(HOST)

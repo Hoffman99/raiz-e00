@@ -47,4 +47,5 @@ red_tailscale: 100.64.0.0/10
 red_modo: tailscale
 red_lan_pcs: {pc1: 192.168.77.1, pc2: 192.168.77.2, pc3: 192.168.77.3}   # IPs fijas de raiz-red
 wg_puerto: 51820
+wg_hub_nube: hq-xal-gw01       # en modo lan, único gateway que se conecta a la VM de Azure
 
