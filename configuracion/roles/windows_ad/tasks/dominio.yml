@@ -42,6 +42,20 @@
           }
       }
 
+# La promoción a DC copia como reenviador el DNS que tenía la PC en ese momento (p. ej. el
+# router de una casa). Fuera de esa red, todo nombre de internet tardaba y fallaba (descarga
+# del agente de Zabbix). Se fija al BIND de HQ-XAL, que es el DNS de toda la organización.
+- name: Reenviar los nombres de internet al DNS de HQ-XAL
+  ansible.windows.win_powershell:
+    parameters:
+      Servidor: "{{ dns_servidor }}"
+    script: |
+      param([ipaddress] $Servidor)
+      $ErrorActionPreference = 'Stop'
+      $actuales = @((Get-DnsServerForwarder).IPAddress | ForEach-Object { $_.IPAddressToString })
+      $Ansible.Changed = ($actuales.Count -ne 1 -or $actuales[0] -ne $Servidor.IPAddressToString)
+      if ($Ansible.Changed) { Set-DnsServerForwarder -IPAddress $Servidor -UseRootHint $false }
+
 - name: Crear las unidades organizativas del caso RAÍZ
   microsoft.ad.ou:
     name: "{{ item }}"
