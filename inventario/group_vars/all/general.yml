@@ -39,3 +39,12 @@ correo_ti: rsolis@lab.litoralcafe.mx
 # Red global
 red_lab: 10.0.0.0/8
 red_tailscale: 100.64.0.0/10
+
+# Cómo se unen las sedes (lo fija el Makefile con RED=..., ver README):
+#   tailscale  VPN Tailscale por internet (diseño original, ADR-002)
+#   lan        WireGuard directo entre los gateways, con las PCs en un mismo switch;
+#              para redes que bloquean Tailscale (la de la universidad)
+red_modo: tailscale
+red_lan_pcs: {pc1: 192.168.77.1, pc2: 192.168.77.2, pc3: 192.168.77.3}   # IPs fijas de raiz-red
+wg_puerto: 51820
+

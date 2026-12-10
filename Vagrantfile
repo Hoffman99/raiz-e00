@@ -15,6 +15,12 @@ abort("Define RAIZ_PC (pc1|pc2|pc3) o crea el archivo .raiz-pc") unless %w[pc1 p
 BOX_DEBIAN  = ENV["RAIZ_BOX_DEBIAN"]  || "bento/debian-13"
 BOX_WINDOWS = ENV["RAIZ_BOX_WINDOWS"] || "gusztavvargadr/windows-server-2025-standard"
 SATA        = ENV["RAIZ_SATA"]        || "SATA Controller"
+# Cómo se unen las sedes: "tailscale" (por defecto) o "lan" (WireGuard directo por el switch).
+# Variable RAIZ_RED o archivo .raiz-red en la raíz del repo (lo escribe make RED=...).
+RED = (ENV["RAIZ_RED"] || (File.read(File.join(RAIZ_DIR, ".raiz-red")).strip rescue "") || "").downcase
+RED_MODO = RED.empty? ? "tailscale" : RED
+abort("RAIZ_RED debe ser tailscale o lan") unless %w[tailscale lan].include?(RED_MODO)
+WG_PUERTO = 51820
 
 # Recorre el inventario y junta todos los hosts con sus variables.
 def recolectar(nodo, acc)
@@ -44,6 +50,11 @@ Vagrant.configure("2") do |config|
 
       m.vm.network "private_network", ip: h["ip"], netmask: "255.255.255.0",
                    virtualbox__intnet: h["red"]
+      # Modo lan: la PC reenvía el UDP de WireGuard de su IP del switch al gateway.
+      if RED_MODO == "lan" && nombre.include?("-gw")
+        m.vm.network "forwarded_port", id: "wireguard", guest: WG_PUERTO, host: WG_PUERTO,
+                     protocol: "udp", host_ip: "0.0.0.0"
+      end
       (h["extra_redes"] || []).each do |r|
         m.vm.network "private_network", ip: r["ip"], netmask: "255.255.255.0",
                      virtualbox__intnet: r["red"]

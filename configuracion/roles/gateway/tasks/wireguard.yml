@@ -1,0 +1,61 @@
+# Modo de red "lan": los gateways se unen con WireGuard directo, sin Tailscale.
+# Pensado para cuando las tres PCs están en un mismo switch (raiz-red) y la red de salida
+# bloquea Tailscale. Cada PC reenvía el UDP {{ wg_puerto }} de su IP del switch a su gateway
+# (lo hace el Vagrantfile con RAIZ_RED=lan). Sin SNAT, igual que con Tailscale.
+
+# La pública se deriva de la privada (X25519). Se calcula en el nodo de control para que
+# cada gateway conozca las de los otros aunque se configure uno solo (LIMIT=...).
+- name: Calcular las llaves públicas WireGuard de todos los gateways
+  ansible.builtin.command:
+    argv:
+      - python3
+      - -c
+      - >-
+        import base64, sys;
+        from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey as K;
+        from cryptography.hazmat.primitives import serialization as s;
+        k = K.from_private_bytes(base64.b64decode(sys.stdin.read().strip()));
+        print(base64.b64encode(k.public_key().public_bytes(s.Encoding.Raw, s.PublicFormat.Raw)).decode())
+    stdin: "{{ lookup('vars', 'secreto_wg_' ~ (item | replace('-', '_'))) }}"
+  loop: "{{ groups['gateways'] }}"
+  register: gateway_wg_calculo
+  delegate_to: localhost
+  become: false
+  run_once: true
+  changed_when: false
+  no_log: true
+
+- name: Tabla de llaves públicas por gateway
+  ansible.builtin.set_fact:
+    gateway_wg_publicas: "{{ dict(gateway_wg_calculo.results | map(attribute='item') | zip(gateway_wg_calculo.results | map(attribute='stdout'))) }}"
+
+- name: Paquete de WireGuard
+  ansible.builtin.apt:
+    name: wireguard-tools
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Configuración del túnel wg0
+  ansible.builtin.template:
+    src: wg0.conf.j2
+    dest: /etc/wireguard/wg0.conf
+    owner: root
+    group: root
+    mode: "0600"
+  no_log: true
+  notify: Reiniciar WireGuard
+
+- name: Túnel wg0 activo al arrancar
+  ansible.builtin.systemd:
+    name: wg-quick@wg0
+    enabled: true
+    state: started
+
+- name: Esperar el saludo (handshake) con los otros gateways
+  ansible.builtin.command: wg show wg0 latest-handshakes
+  register: gateway_wg_saludos
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: "gateway_wg_saludos.stdout_lines | map('split') | map('last') | map('int') | select('gt', 0) | list | length > 0"
+  failed_when: false

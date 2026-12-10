@@ -17,8 +17,18 @@ fi
 cp "$DIR/ansible_ed25519.pub" "$REPO/inventario/llave_ansible.pub"
 chmod 644 "$REPO/inventario/llave_ansible.pub"
 
+# Llave privada de WireGuard (X25519, 32 bytes en base64) para el modo de red "lan".
+wg_llave() { openssl genpkey -algorithm X25519 -outform DER | tail -c 32 | base64; }
+# Agrega a un secretos.yml existente las llaves WireGuard de los gateways que falten.
+agregar_wireguard() {
+  for gw in hq_xal_gw01 ben_coa_gw01 ben_cor_gw01 nube_app01; do
+    grep -q "^secreto_wg_${gw}:" "$1" || echo "secreto_wg_${gw}: \"$(wg_llave)\"" >> "$1"
+  done
+}
+
 if [ -f "$DIR/secretos.yml" ]; then
-  echo "Ya existe $DIR/secretos.yml (no se toca)."
+  agregar_wireguard "$DIR/secretos.yml"
+  echo "Ya existe $DIR/secretos.yml (solo se agregaron las llaves WireGuard que faltaban)."
   exit 0
 fi
 
@@ -57,6 +67,7 @@ secreto_ad_safemode: "Raiz-$(r 14)!"
 secreto_zabbix_db: "$(r)"
 secreto_zabbix_admin: "$(r)"
 YAML
+agregar_wireguard "$DIR/secretos.yml"
 chmod 600 "$DIR/secretos.yml"
 echo "Secretos generados en $DIR."
 grep -q PEGAR_AQUI "$DIR/secretos.yml" && echo "Falta pegar la auth key de Tailscale en secreto_tailscale_authkey."

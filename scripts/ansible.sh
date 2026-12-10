@@ -11,4 +11,6 @@ for s in /secretos/secretos.yml "$HOME/.raiz/secretos.yml"; do
 done
 : "${SECRETOS:?No encuentro secretos.yml en /secretos ni en ~/.raiz}"
 PLAYBOOK="${1:-$REPO/configuracion/site.yml}"; shift || true
-exec ansible-playbook -i "$REPO/inventario/hosts.yml" -e "@$SECRETOS" "$PLAYBOOK" "$@"
+# Modo de red (tailscale | lan): lo exporta el Makefile; si no, se lee .raiz-red o queda tailscale.
+RED="${RAIZ_RED:-$(cat "$REPO/.raiz-red" 2>/dev/null || echo tailscale)}"
+exec ansible-playbook -i "$REPO/inventario/hosts.yml" -e "@$SECRETOS" -e "red_modo=$RED" "$PLAYBOOK" "$@"

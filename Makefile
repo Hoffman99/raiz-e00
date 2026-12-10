@@ -21,14 +21,18 @@ RAMA       ?= main
 LIMIT      ?=
 TAGS       ?=
 HOST       ?=
+# RED: cómo se unen las sedes. tailscale (por defecto) o lan (WireGuard por el switch de raiz-red).
+# Se recuerda con: make modo-red RED=lan   (escribe .raiz-red, ignorado por Git)
+RED        ?= $(shell cat .raiz-red 2>/dev/null || echo tailscale)
 export RAIZ_PC := pc1
+export RAIZ_RED := $(RED)
 
 CTL        := vagrant ssh hq-xal-ctl01 -c
-REMOTO      = powershell -NoProfile -ExecutionPolicy Bypass -File C:\raiz\scripts\remoto.ps1 -Rama $(RAMA)
+REMOTO      = powershell -NoProfile -ExecutionPolicy Bypass -File C:\raiz\scripts\remoto.ps1 -Rama $(RAMA) -Red $(RED)
 SSH_OPTS   := -i $(HOME)/.raiz/ansible_ed25519 -o BatchMode=yes -o ConnectTimeout=10
 ts          = date '+%H:%M:%S'
 
-.PHONY: help prereq secretos up down lab-up lab-down pc1-up pc2-up pc3-up pc1-down pc2-down pc3-down \
+.PHONY: help prereq secretos modo-red up down lab-up lab-down pc1-up pc2-up pc3-up pc1-down pc2-down pc3-down \
         control nube-up nube-down config verificar idempotencia rebuild estado escanear-secretos carga azure-login
 
 help: ## Muestra esta ayuda
@@ -36,15 +40,25 @@ help: ## Muestra esta ayuda
 
 prereq: ## Verifica herramientas, secretos y conectividad con PC2/PC3
 	@set -e
-	for c in vagrant VBoxManage tailscale git python3 ssh; do command -v $$c >/dev/null || { echo "Falta $$c"; exit 1; }; done
+	for c in vagrant VBoxManage git python3 ssh; do command -v $$c >/dev/null || { echo "Falta $$c"; exit 1; }; done
+	echo "Modo de red: $(RED)"
 	test -f $(HOME)/.raiz/secretos.yml || { echo "Falta ~/.raiz/secretos.yml (make secretos)"; exit 1; }
 	test -f inventario/llave_ansible.pub || { echo "Falta inventario/llave_ansible.pub"; exit 1; }
-	grep -q 'tskey-auth-' $(HOME)/.raiz/secretos.yml && ! grep -q PEGAR_AQUI $(HOME)/.raiz/secretos.yml || { echo "Falta la auth key de Tailscale en secretos.yml"; exit 1; }
+	if [ "$(RED)" = tailscale ]; then
+	  command -v tailscale >/dev/null || { echo "Falta tailscale"; exit 1; }
+	  grep -q 'tskey-auth-' $(HOME)/.raiz/secretos.yml && ! grep -q PEGAR_AQUI $(HOME)/.raiz/secretos.yml || { echo "Falta la auth key de Tailscale en secretos.yml"; exit 1; }
+	else
+	  ip -4 addr | grep -q ' 192.168.77.1/' || { echo "La red local está apagada: raiz-red on"; exit 1; }
+	  grep -q '^secreto_wg_hq_xal_gw01:' $(HOME)/.raiz/secretos.yml || { echo "Faltan las llaves WireGuard: make secretos"; exit 1; }
+	fi
 	for p in $(filter-out pc1,$(PCS)); do
 	  h=$$([ $$p = pc2 ] && echo $(PC2_SSH) || echo $(PC3_SSH))
 	  ssh $(SSH_OPTS) $$h "echo ok" >/dev/null && echo "$$p alcanzable" || { echo "No alcanzo $$p ($$h) por SSH"; exit 1; }
 	done
 	echo "Prerrequisitos OK"
+
+modo-red: ## Fija el modo de red (RED=tailscale|lan) y lo recuerda en .raiz-red
+	@case "$(RED)" in tailscale|lan) echo "$(RED)" > .raiz-red; echo "Modo de red: $(RED)";; *) echo "RED debe ser tailscale o lan"; exit 1;; esac
 
 secretos: ## Genera ~/.raiz (secretos y llave del equipo) si no existen
 	@bash scripts/generar-secretos.sh
@@ -89,13 +103,13 @@ nube-down: ## Destruye los recursos de nube con OpenTofu (obligatorio al cierre)
 	@if [ -f aprovisionamiento/nube/main.tf ]; then $(CTL) "cd /raiz && bash scripts/tofu.sh destroy"; fi
 
 config: ## Configura todo con Ansible (LIMIT=host|grupo, TAGS=etiqueta)
-	@$(CTL) "cd /raiz && bash scripts/ansible.sh configuracion/site.yml $(if $(LIMIT),-l '$(LIMIT)') $(if $(TAGS),-t '$(TAGS)')"
+	@$(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/ansible.sh configuracion/site.yml $(if $(LIMIT),-l '$(LIMIT)') $(if $(TAGS),-t '$(TAGS)')"
 
 verificar: ## Ejecuta las verificaciones de la sección 3 (evidencias)
-	@$(CTL) "cd /raiz && bash scripts/ansible.sh pruebas/verificar.yml"
+	@$(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/ansible.sh pruebas/verificar.yml"
 
 idempotencia: ## Corre la configuración dos veces y exige changed=0 en la segunda
-	@$(CTL) "cd /raiz && bash scripts/ansible.sh configuracion/site.yml >/dev/null && bash scripts/ansible.sh configuracion/site.yml | tee /tmp/idem.log | tail -25 && ! grep -E 'changed=[1-9]' /tmp/idem.log"
+	@$(CTL) "cd /raiz && RAIZ_RED=$(RED) bash scripts/ansible.sh configuracion/site.yml >/dev/null && RAIZ_RED=$(RED) bash scripts/ansible.sh configuracion/site.yml | tee /tmp/idem.log | tail -25 && ! grep -E 'changed=[1-9]' /tmp/idem.log"
 
 rebuild: ## Simulacro: reconstruye un host (HOST=ben-coa-mail01) y mide el tiempo
 	@test -n "$(HOST)" || { echo "Uso: make rebuild HOST=<host>"; exit 1; }

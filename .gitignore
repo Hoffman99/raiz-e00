@@ -22,3 +22,4 @@ id_*
 *.vault
 # Resultados de pruebas
 pruebas/carga/resultados/
+.raiz-red

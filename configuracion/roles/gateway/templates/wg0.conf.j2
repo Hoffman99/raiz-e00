@@ -1,0 +1,15 @@
+# Gestionado por Ansible (rol gateway, modo de red "lan"). No editar a mano.
+[Interface]
+Address = {{ wg_ip }}/24
+ListenPort = {{ wg_puerto }}
+PrivateKey = {{ lookup('vars', 'secreto_wg_' ~ (inventory_hostname | replace('-', '_'))) }}
+MTU = 1380
+{% for par in groups['gateways'] | difference([inventory_hostname]) %}
+
+# {{ par }} ({{ hostvars[par].pc }})
+[Peer]
+PublicKey = {{ gateway_wg_publicas[par] }}
+Endpoint = {{ red_lan_pcs[hostvars[par].pc] }}:{{ wg_puerto }}
+AllowedIPs = {{ ([hostvars[par].wg_ip ~ '/32'] + hostvars[par].rutas_anunciadas) | join(', ') }}
+PersistentKeepalive = 25
+{% endfor %}

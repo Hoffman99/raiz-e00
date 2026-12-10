@@ -1,0 +1,62 @@
+# Modo de red "tailscale": el gateway entra a la tailnet y anuncia el /20 de su sede (ADR-002).
+- name: Llave y repositorio de Tailscale
+  ansible.builtin.get_url:
+    url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: "0644"
+  loop:
+    - {src: noarmor.gpg, dest: /usr/share/keyrings/tailscale-archive-keyring.gpg}
+    - {src: tailscale-keyring.list, dest: /etc/apt/sources.list.d/tailscale.list}
+  register: gateway_repo_tailscale
+
+# cache_valid_time no basta: si el bootstrap ya actualizó apt hace menos de 1 h, no se lee el repo nuevo.
+- name: Buscar el índice de paquetes de Tailscale
+  ansible.builtin.find:
+    paths: /var/lib/apt/lists
+    patterns: "pkgs.tailscale.com_*Packages*"
+  register: gateway_indice_tailscale
+
+- name: Actualizar apt si cambió el repositorio de Tailscale o falta su índice
+  ansible.builtin.apt:
+    update_cache: true
+  when: gateway_repo_tailscale is changed or gateway_indice_tailscale.matched == 0
+
+- name: Paquete de Tailscale
+  ansible.builtin.apt:
+    name: tailscale
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Servicio de Tailscale activo
+  ansible.builtin.systemd:
+    name: tailscaled
+    enabled: true
+    state: started
+
+- name: Estado actual de Tailscale
+  ansible.builtin.command: tailscale status --json
+  register: ts_estado
+  changed_when: false
+  failed_when: false
+
+- name: Unir el gateway a la red del equipo y anunciar sus sedes
+  ansible.builtin.command: >-
+    tailscale up --reset
+    --authkey={{ secreto_tailscale_authkey }}
+    --hostname={{ inventory_hostname }}
+    --advertise-routes={{ rutas_anunciadas | join(',') }}
+    --advertise-tags={{ tailscale_tag }}
+    --accept-routes
+    --snat-subnet-routes={{ tailscale_snat | lower }}
+  no_log: true
+  changed_when: true
+  when: ts_estado.rc != 0 or (ts_estado.stdout | from_json).BackendState != 'Running'
+
+- name: Esperar a ver las rutas de las otras sedes
+  ansible.builtin.command: ip route show table 52
+  register: ts_rutas
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: "'10.' in ts_rutas.stdout"
+  failed_when: false

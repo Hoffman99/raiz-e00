@@ -1,29 +1,8 @@
-# Gateway de sede: enruta su(s) /20 hacia las otras sedes y la nube por Tailscale (WireGuard).
-- name: Llave y repositorio de Tailscale
-  ansible.builtin.get_url:
-    url: "https://pkgs.tailscale.com/stable/debian/{{ ansible_distribution_release }}.{{ item.src }}"
-    dest: "{{ item.dest }}"
-    mode: "0644"
-  loop:
-    - {src: noarmor.gpg, dest: /usr/share/keyrings/tailscale-archive-keyring.gpg}
-    - {src: tailscale-keyring.list, dest: /etc/apt/sources.list.d/tailscale.list}
-  register: gateway_repo_tailscale
-
-# cache_valid_time no basta: si el bootstrap ya actualizó apt hace menos de 1 h, no se lee el repo nuevo.
-- name: Buscar el índice de paquetes de Tailscale
-  ansible.builtin.find:
-    paths: /var/lib/apt/lists
-    patterns: "pkgs.tailscale.com_*Packages*"
-  register: gateway_indice_tailscale
-
-- name: Actualizar apt si cambió el repositorio de Tailscale o falta su índice
+# Gateway de sede: enruta su(s) /20 hacia las otras sedes y la nube.
+# El túnel depende de red_modo: "tailscale" (tailscale.yml) o "lan" (wireguard.yml).
+- name: Paquetes comunes del gateway
   ansible.builtin.apt:
-    update_cache: true
-  when: gateway_repo_tailscale is changed or gateway_indice_tailscale.matched == 0
-
-- name: Paquetes del gateway
-  ansible.builtin.apt:
-    name: [tailscale, nftables]
+    name: nftables
     update_cache: true
     cache_valid_time: 3600
 
@@ -65,38 +44,17 @@
       WantedBy=multi-user.target
   notify: Recargar MSS
 
-- name: Servicios activos
+- name: Servicio de ajuste de MSS activo
   ansible.builtin.systemd:
-    name: "{{ item }}"
+    name: raiz-mss
     enabled: true
     state: started
     daemon_reload: true
-  loop: [tailscaled, raiz-mss]
 
-- name: Estado actual de Tailscale
-  ansible.builtin.command: tailscale status --json
-  register: ts_estado
-  changed_when: false
-  failed_when: false
+- name: Túnel entre sedes con Tailscale
+  ansible.builtin.include_tasks: tailscale.yml
+  when: red_modo == 'tailscale'
 
-- name: Unir el gateway a la red del equipo y anunciar sus sedes
-  ansible.builtin.command: >-
-    tailscale up --reset
-    --authkey={{ secreto_tailscale_authkey }}
-    --hostname={{ inventory_hostname }}
-    --advertise-routes={{ rutas_anunciadas | join(',') }}
-    --advertise-tags={{ tailscale_tag }}
-    --accept-routes
-    --snat-subnet-routes={{ tailscale_snat | lower }}
-  no_log: true
-  changed_when: true
-  when: ts_estado.rc != 0 or (ts_estado.stdout | from_json).BackendState != 'Running'
-
-- name: Esperar a ver las rutas de las otras sedes
-  ansible.builtin.command: ip route show table 52
-  register: ts_rutas
-  changed_when: false
-  retries: 12
-  delay: 5
-  until: "'10.' in ts_rutas.stdout"
-  failed_when: false
+- name: Túnel entre sedes con WireGuard directo (red local)
+  ansible.builtin.include_tasks: wireguard.yml
+  when: red_modo == 'lan'
