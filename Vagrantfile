@@ -21,6 +21,7 @@ RED = (ENV["RAIZ_RED"] || (File.read(File.join(RAIZ_DIR, ".raiz-red")).strip res
 RED_MODO = RED.empty? ? "tailscale" : RED
 abort("RAIZ_RED debe ser tailscale o lan") unless %w[tailscale lan].include?(RED_MODO)
 WG_PUERTO = 51820
+SSH_LAN_PUERTO = 2201
 
 # Recorre el inventario y junta todos los hosts con sus variables.
 def recolectar(nodo, acc)
@@ -54,6 +55,8 @@ Vagrant.configure("2") do |config|
       if RED_MODO == "lan" && nombre.include?("-gw")
         m.vm.network "forwarded_port", id: "wireguard", guest: WG_PUERTO, host: WG_PUERTO,
                      protocol: "udp", host_ip: "0.0.0.0"
+        # SSH del gateway accesible desde el switch: Ansible lo configura sin depender del túnel.
+        m.vm.network "forwarded_port", id: "ssh-lan", guest: 22, host: SSH_LAN_PUERTO, host_ip: "0.0.0.0"
       end
       (h["extra_redes"] || []).each do |r|
         m.vm.network "private_network", ip: r["ip"], netmask: "255.255.255.0",
