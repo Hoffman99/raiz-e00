@@ -19,6 +19,27 @@
   loop: [/etc/dhcpcd.conf, /etc/dhcp/dhclient.conf]
   register: base_dhcp
 
+# Si la PC anfitriona cambia de red (moverse de lugar, otra Wi-Fi), dhcpcd puede perder la IP de
+# la salida NAT (eth0) y no volver a pedirla: la VM se queda sin internet y apt falla con
+# "no longer has a Release file". Se detecta por la falta de ruta por defecto y se renueva.
+- name: Comprobar la salida a internet (ruta por defecto)
+  ansible.builtin.command: ip -4 route show default
+  register: base_ruta_defecto
+  changed_when: false
+
+- name: Renovar el DHCP de la salida NAT si se perdió
+  ansible.builtin.command: dhcpcd -n eth0
+  when: base_ruta_defecto.stdout | length == 0 and base_dhcp.results[0].stat.exists
+
+- name: Esperar la ruta por defecto
+  ansible.builtin.command: ip -4 route show default
+  register: base_ruta_nueva
+  until: base_ruta_nueva.stdout | length > 0
+  retries: 10
+  delay: 3
+  changed_when: false
+  when: base_ruta_defecto.stdout | length == 0 and base_dhcp.results[0].stat.exists
+
 - name: Evitar que dhcpcd sobrescriba el resolvedor
   ansible.builtin.lineinfile:
     path: /etc/dhcpcd.conf
