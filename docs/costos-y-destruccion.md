@@ -1,6 +1,6 @@
 # Costos y destrucción de la nube
 
-Entregable 8 y condición de aprobación 3: la nube se destruyó con el propio código (`make nube-down`) el 2026-12-08, tras 9 días y 21 horas encendida, con un costo real de 9,08 USD, dentro del presupuesto de 15 USD al mes.
+Entregable 8 y condición de aprobación 3: la nube se destruyó con el propio código (`make nube-down`) dos veces: el 2026-12-08, tras 9 días y 21 horas encendida (9,08 USD), y el 2026-12-11, al terminar la demostración final (0,59 USD preliminar). Total aproximado: 9,67 USD, dentro del presupuesto de 15 USD al mes.
 
 ## Qué existía
 
@@ -71,6 +71,45 @@ $ curl https://raiz-e00-trazabilidad.northcentralus.cloudapp.azure.com/salud
 
 El estado de OpenTofu (`aprovisionamiento/nube/terraform.tfstate`, fuera de Git) quedó con 0 recursos.
 
-## Para la demostración
+## Segundo despliegue: demostración final (10 y 11 de diciembre)
 
-La nube se vuelve a crear igual con `make nube-up` (unos 4 minutos) y `make config LIMIT=nube-app01` (ver `docs/demostracion.md`). Al terminar la demostración se repite este procedimiento y se agrega aquí la nueva evidencia.
+Para la demostración en la universidad la nube se volvió a crear con el mismo código (`make nube-up`, modo de red `lan`, ver ADR-006) el 2026-12-10. Durante ese periodo se midió la reconstrucción de la VM (`make rebuild HOST=nube-app01`, 317 s). Tras aprobar la revisión, P1 la destruyó con `make nube-down` el 2026-12-11:
+
+- Inicio: 11:03:50 CST (17:03:50 UTC), según el historial de la terminal de PC1.
+- Fin: 11:06:57 CST, última escritura del estado de OpenTofu, que quedó con 0 recursos (la copia previa, `terraform.tfstate.backup`, tenía 12).
+- Duración: unos 3 minutos.
+
+Evidencia de que no quedó nada (2026-12-11 11:09 CST, dentro de hq-xal-ctl01):
+
+```
+$ az resource list --tag proyecto=raiz --query "[].name" -o tsv
+(sin resultados)
+
+$ az group list --query "[?starts_with(name,'raiz-')].name" -o tsv
+(sin resultados)
+
+$ curl -s -o /dev/null -w '%{http_code}' https://raiz-e00-trazabilidad.northcentralus.cloudapp.azure.com/salud
+000   (el nombre ya no responde)
+```
+
+Costo real de este periodo, misma consulta de Cost Management con granularidad diaria y filtro por `raiz-e00-nube-rg` (consulta del 2026-12-11 11:12 CST):
+
+| Día (UTC) | Costo (USD) |
+| --- | --- |
+| 2026-12-10 | 0,04 |
+| 2026-12-11 | 0,55 |
+| **Subtotal** | **0,59** |
+
+Azure registra el consumo con horas de retraso, así que el último día puede subir unos centavos.
+
+## Costo total del proyecto
+
+| Periodo | Costo (USD) |
+| --- | --- |
+| 2026-11-29 a 2026-12-08 | 9,08 |
+| 2026-12-10 a 2026-12-11 | 0,59 (preliminar) |
+| **Total** | **9,67 aproximadamente**, dentro del presupuesto de 15 USD al mes |
+
+## Volver a crearla
+
+La nube se vuelve a crear igual con `make azure-login`, `make nube-up` (unos 4 minutos) y `make config LIMIT=hq-xal-gw01,nube-app01`. El nombre DNS del portal depende de `equipo` (`raiz-<equipo>-trazabilidad`): quien la recree en otra suscripción debe usar otro valor de `equipo` si ese nombre sigue ocupado. Cada creación pide un certificado nuevo a Let's Encrypt (ver `docs/guia-desde-cero.md`, 11.4).

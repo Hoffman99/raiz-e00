@@ -1,6 +1,6 @@
 # Ficha técnica as-built · RAÍZ como Código
 
-Generada por `scripts/as-built.py` el 2026-11-29 a partir de `inventario/hosts.yml`, `inventario/group_vars/all/` y las salidas de OpenTofu. No se edita a mano: se vuelve a generar.
+Generada por `scripts/as-built.py` el 2026-12-11 a partir de `inventario/hosts.yml`, `inventario/group_vars/all/` y las salidas de OpenTofu. No se edita a mano: se vuelve a generar.
 
 Equipo: `e00` · Dominio: `litoralcafe.mx` · Zona interna: `int.litoralcafe.mx` · Correo: `lab.litoralcafe.mx`
 
@@ -17,7 +17,7 @@ Equipo: `e00` · Dominio: `litoralcafe.mx` · Zona interna: `int.litoralcafe.mx`
 | ben-coa-nas01 | 10.10.17.30 | BEN-COA | pc2 | debian | 1024 | 1 |  | almacenamiento | P2 |
 | ben-hua-srv01 | 10.10.33.10 | BEN-HUA | pc2 | debian | 768 | 1 |  | clientes_nas, linux | P2 |
 | ben-cor-gw01 | 10.10.49.1 | BEN-COR | pc3 | debian | 512 | 1 |  | gateways | P3 |
-| ben-cor-dc01 | 10.10.49.10 | BEN-COR | pc3 | windows | 3584 | 2 |  | clientes_nas, windows | P3 |
+| ben-cor-dc01 | 10.10.49.10 | BEN-COR | pc3 | windows | 3584 | 1 |  | clientes_nas, windows | P3 |
 | ben-cor-mon01 | 10.10.49.30 | BEN-COR | pc3 | debian | 2560 | 2 | monitoreo | monitoreo | P3 |
 
 ## 2. Red
@@ -49,7 +49,7 @@ VPN: Tailscale (WireGuard), etiqueta `tag:raiz`, sin SNAT. Red global del labora
 | Salida | Valor |
 |---|---|
 | contenedor_respaldos | raiz-e00-nube-respaldos |
-| ip_publica | 130.131.50.18 |
+| ip_publica | 64.236.163.240 |
 | portal_url | https://raiz-e00-trazabilidad.northcentralus.cloudapp.azure.com |
 | storage_account | raize00nube6e54cf6876f6 |
 

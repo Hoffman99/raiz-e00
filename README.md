@@ -8,9 +8,13 @@ make down   # destruye todo, incluida la nube
 make help   # lista de objetivos
 ```
 
+**Para levantarlo en otras PCs desde cero: [`GUIA-PROFESOR.md`](GUIA-PROFESOR.md).**
+
+Estado final (2026-12-11): demostración aprobada en la red de la universidad en modo LAN; la nube se destruyó con `make nube-down` al terminar (`docs/costos-y-destruccion.md`).
+
 ## Arquitectura en una línea
 
-Tres PCs físicas (16 GB c/u) hospedan las sedes como VM de VirtualBox creadas por Vagrant. Un gateway Debian por PC une las sedes con Tailscale (WireGuard) y la nube de Azure se une igual. Ansible configura todo desde `hq-xal-ctl01`, y OpenTofu crea la nube.
+Tres PCs físicas (16 GB c/u) hospedan las sedes como VM de VirtualBox creadas por Vagrant. Un gateway Debian por PC une las sedes con Tailscale (WireGuard) y la nube de Azure se une igual. Si la red bloquea Tailscale, el modo LAN (`make modo-red RED=lan`) une las PCs por un switch propio con WireGuard directo y lleva el tramo a Azure dentro de TLS con wstunnel (ADR-006). Ansible configura todo desde `hq-xal-ctl01`, y OpenTofu crea la nube.
 
 | PC | Anfitrión | Sedes | VM | RAM de VM |
 |---|---|---|---|---|
@@ -71,6 +75,8 @@ Iniciar sesión en Tailscale y descargar las boxes (lo indica el script).
 | `make verificar` | Evidencias automáticas de la sección 3 |
 | `make idempotencia` | Dos corridas seguidas, exige `changed=0` |
 | `make rebuild HOST=ben-coa-mail01` | Simulacro: destruye, reconstruye y mide el tiempo |
+| `make acceso` | Abre desde la PC1 las redes de las sedes y la nube (sshuttle) para usar el navegador |
+| `make modo-red RED=lan` | Cambia a la red por switch propio (ADR-006) |
 | `make escanear-secretos` | gitleaks sobre todo el historial |
 | `make down` | Destruye todo (incluida la nube) |
 
@@ -93,6 +99,10 @@ Medidos el 2026-11-29/30 con las VM ya creadas y las boxes descargadas (detalle 
 | `make rebuild HOST=hq-xal-gw01` | 111 s |
 | `make rebuild HOST=hq-xal-ctl01` | 187 s |
 | `make rebuild HOST=hq-xal-idp01` | 257 s |
+| `make rebuild HOST=ben-hua-srv01` (2026-12-10, modo LAN) | 231 s |
+| `make rebuild HOST=nube-app01` (2026-12-10) | 317 s |
+| `make rebuild HOST=ben-coa-nas01` (2026-12-10) | 403 s |
+| `make rebuild HOST=ben-cor-mon01` (2026-12-10) | 1125 s |
 
 Desde vacío hay que sumar la creación de las VM con Vagrant en las 3 PCs, en paralelo. La primera vez es mucho más lenta: la box de Windows Server 2025 pesa varios GB.
 

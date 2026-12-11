@@ -23,3 +23,6 @@ id_*
 # Resultados de pruebas
 pruebas/carga/resultados/
 .raiz-red
+
+# Registros de VirtualBox que se generan en la raíz
+*VBoxHeadless*.log
