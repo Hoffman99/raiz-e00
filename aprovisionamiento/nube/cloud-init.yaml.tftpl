@@ -17,7 +17,7 @@ package_update: true
 # Modo de red "lan": WireGuard. Solo el gateway de Xalapa se conecta aquí (él inicia, porque
 # está detrás de NAT); las otras sedes llegan a la nube pasando por Xalapa. El WireGuard viaja
 # dentro de TLS con wstunnel (TCP ${wst_puerto}), porque la red de la universidad tira su UDP.
-packages: [curl, ca-certificates, python3, wireguard-tools]
+packages: [curl, ca-certificates, python3, wireguard-tools, nftables]
 write_files:
   - path: /etc/wireguard/wg0.conf
     permissions: "0600"
@@ -30,11 +30,30 @@ write_files:
       # Origen 10.20.1.10 (no la IP del túnel) para que las sedes sepan responder (p. ej. Zabbix).
       Table = off
       PostUp = ip route replace 10.10.0.0/16 dev wg0 src 10.20.1.10
+      # Los contenedores (portal) salen por el túnel como 10.20.1.10: el masquerade de Docker
+      # usaría 172.31.77.4 y Keycloak no sabría responder. MSS ajustado a la MTU del túnel.
+      PostUp = nft -f /etc/wireguard/raiz-nube.nft
+      PostDown = nft delete table ip raiz_nube; nft delete table inet raiz_mss
 
       # hq-xal-gw01 (concentra el tráfico de las tres sedes hacia la nube)
       [Peer]
       PublicKey = ${wg_publica_hub}
       AllowedIPs = 172.31.77.0/24, 10.10.0.0/16
+  - path: /etc/wireguard/raiz-nube.nft
+    permissions: "0600"
+    content: |
+      table ip raiz_nube {
+        chain salida {
+          type nat hook postrouting priority srcnat - 1; policy accept;
+          oifname "wg0" ip saddr 172.16.0.0/12 snat to 10.20.1.10
+        }
+      }
+      table inet raiz_mss {
+        chain reenvio {
+          type filter hook forward priority mangle; policy accept;
+          tcp flags syn tcp option maxseg size set rt mtu
+        }
+      }
   - path: /etc/systemd/system/raiz-wstunnel.service
     permissions: "0600"
     content: |

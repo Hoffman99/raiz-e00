@@ -147,6 +147,19 @@
       register: portal_salud
       failed_when: portal_salud.status != 200 or portal_salud.json.estado | default('') != 'ok'
 
+    # /salud no toca Keycloak. "Ingresar" sí: el portal en Azure pide a Keycloak (por la VPN) su
+    # configuración OIDC antes de redirigir. Si la nube no alcanza a Keycloak, esto da 500.
+    - name: Comprobar que Ingresar lleva a Keycloak (portal en Azure -> VPN -> Keycloak)
+      ansible.builtin.uri:
+        url: "{{ portal_url | regex_replace('/$', '') }}/ingresar"
+        follow_redirects: none
+        status_code: [302, 303]
+        timeout: 20
+      register: portal_ingresar
+      failed_when: >-
+        portal_ingresar.status not in [302, 303] or
+        not (portal_ingresar.location | default('')).startswith(keycloak_url ~ '/realms/' ~ keycloak_realm)
+
 - name: Verificar Active Directory y acceso al NAS desde BEN-COR
   hosts: windows
   tags: [p3, windows]
