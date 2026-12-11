@@ -27,6 +27,9 @@ write_files:
       ListenPort = ${wg_puerto}
       PrivateKey = ${wg_privada}
       MTU = 1380
+      # Origen 10.20.1.10 (no la IP del túnel) para que las sedes sepan responder (p. ej. Zabbix).
+      Table = off
+      PostUp = ip route replace 10.10.0.0/16 dev wg0 src 10.20.1.10
 
       # hq-xal-gw01 (concentra el tráfico de las tres sedes hacia la nube)
       [Peer]

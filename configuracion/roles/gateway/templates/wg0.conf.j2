@@ -1,12 +1,21 @@
 # Gestionado por Ansible (rol gateway, modo de red "lan"). No editar a mano.
+{% set otros = groups['gateways'] | difference([inventory_hostname]) %}
+{% set nube = groups['nube'] | first %}
+{% set nube_redes = [hostvars[nube].wg_ip ~ '/32'] + hostvars[nube].rutas_anunciadas %}
+{% set rutas = (otros | map('extract', hostvars, 'rutas_anunciadas') | flatten)
+             + (hostvars[nube].rutas_anunciadas if gateway_wg_nube_ip else []) %}
 [Interface]
 Address = {{ wg_ip }}/24
 ListenPort = {{ wg_puerto }}
 PrivateKey = {{ lookup('vars', 'secreto_wg_' ~ (inventory_hostname | replace('-', '_'))) }}
 MTU = 1380
-{% set nube = groups['nube'] | first %}
-{% set nube_redes = [hostvars[nube].wg_ip ~ '/32'] + hostvars[nube].rutas_anunciadas %}
-{% for par in groups['gateways'] | difference([inventory_hostname]) %}
+# Rutas propias con la IP de sede como origen: si no, lo que sale del gateway (agente de Zabbix,
+# DNS) lleva la IP del túnel (172.31.77.x) y los hosts de las otras sedes no saben responderle.
+Table = off
+{% for red in rutas %}
+PostUp = ip route replace {{ red }} dev wg0 src {{ ip }}
+{% endfor %}
+{% for par in otros %}
 
 # {{ par }} ({{ hostvars[par].pc }})
 [Peer]
