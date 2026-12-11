@@ -1137,6 +1137,120 @@ exit
 
 Según el procedimiento del repo, ambas consultas deben quedar vacías en la suscripción exclusiva del proyecto. Si existen otros equipos RAÍZ en la misma suscripción, filtrar por equipo antes de interpretar; no borrar sus recursos. Solo después de verificar nube vacía, y si se quiere eliminar también las VM locales, ejecutar `make lab-down`. `make down` realiza ambas destrucciones consecutivamente; la secuencia separada permite comprobar el estado antes de perder ctl01. No eliminar el archivo de estado para intentar detener la facturación. En modo LAN se apaga finalmente el DHCP/NAT del switch propio con `raiz-red off` usando la misma interfaz autorizada de 3.3. El apagado de una VM no garantiza que desaparezcan todos los costos asociados a discos, almacenamiento o IP.
 
+### 13.5 Etiquetas (TAGS) para configurar o reconstruir por partes
+
+`make config` acepta `TAGS=` (una etiqueta o varias separadas por comas, por ejemplo `TAGS=dns,ldap`) y `LIMIT=` (un host o grupo). Las etiquetas salen de `configuracion/playbooks/*.yml`. Ningún rol define etiquetas propias en sus tareas: con una etiqueta se ejecuta el rol completo.
+
+| Etiqueta | Playbook | Hosts donde actúa | Qué aplica |
+|---|---|---|---|
+| `red` | 00-red.yml | gateways (hq-xal-gw01, ben-coa-gw01, ben-cor-gw01) | Rol `base` (sin resolvedor) + rol `gateway`: WireGuard o Tailscale, reenvío, rutas, wstunnel en el hub |
+| `identidad` | 10-identidad.yml | hq-xal-idp01 | `base` + `dns` + `ldap` + `docker` + `keycloak` (todo idp01) |
+| `dns` | 10-identidad.yml | hq-xal-idp01 | Solo BIND y las zonas |
+| `ldap` | 10-identidad.yml | hq-xal-idp01 | Solo OpenLDAP (árbol, ACL, usuarios y grupos) |
+| `docker` | 10-identidad.yml | hq-xal-idp01 | Solo Docker en idp01 (en mon01 Docker va con `monitoreo`) |
+| `keycloak` | 10-identidad.yml | hq-xal-idp01 | Solo Keycloak: Compose, realm, federación LDAP y OTP |
+| `base` | 20-base.yml | linux sin gateways, idp01 ni nube: ctl01, mail01, nas01, srv01, mon01 | Paquetes comunes, DNS del sistema, ruta a 10.0.0.0/8, SSH |
+| `correo` | 30-correo.yml | ben-coa-mail01 | Postfix, Dovecot, OpenDKIM, alias de alertas |
+| `almacenamiento` | 40-almacenamiento.yml | ben-coa-nas01 y ben-hua-srv01 | En nas01: RAID 5 y Samba. En srv01: montaje del NAS |
+| `windows` | 50-windows.yml | ben-cor-dc01 | Bosque AD, DNS reenviador, OU, usuarios y unidad R: |
+| `windows_smb` | 50-windows.yml | ben-cor-dc01 | Solo la unidad R: hacia el NAS |
+| `monitoreo` | 60-monitoreo.yml | mon01 y **todos** los Linux y Windows | En mon01: Docker, Zabbix, PostgreSQL y API (autorregistro, alertas). En los demás: agente Zabbix |
+| `portal` | 70-portal.yml | nube-app01 | Portal Flask, PostgreSQL, Caddy y certificado |
+| `respaldos` | 80-respaldos.yml | nas01 y nube-app01 | Pendiente de implementar: solo muestra un aviso |
+
+Ver la lista directamente del código, dentro de ctl01:
+
+```bash
+cd /raiz && bash scripts/ansible.sh configuracion/site.yml --list-tags
+```
+
+Ejemplos frecuentes desde PC1:
+
+```bash
+make config LIMIT=ben-cor-mon01 TAGS=monitoreo     # reconstruir Zabbix completo
+make config LIMIT=ben-coa-mail01 TAGS=monitoreo    # solo el agente de mail01
+make config LIMIT=hq-xal-idp01 TAGS=keycloak       # solo Keycloak
+make config LIMIT=hq-xal-idp01 TAGS=dns,ldap       # BIND y LDAP
+make config LIMIT=ben-coa-mail01 TAGS=correo       # correo
+make config LIMIT=ben-coa-nas01 TAGS=almacenamiento
+make config LIMIT=nube-app01 TAGS=portal
+make config TAGS=red                               # los tres gateways
+```
+
+Cuidados:
+
+- `TAGS=base` **no** toca gateways, idp01 ni la nube. Ahí el rol `base` corre con `red`, `identidad` o no aplica.
+- `TAGS=monitoreo` sin `LIMIT` pasa por los 11 hosts (agentes). Con `LIMIT=ben-cor-mon01` reconstruye el servidor y el agente de mon01.
+- Si un servicio se detuvo a mano (`docker compose down`, `systemctl stop`), basta su etiqueta: Ansible vuelve a dejarlo `started`. Si se borraron datos (`docker compose down -v`), el rol recrea la base y la configuración declarada. Lo que se hizo a mano y no está en el código se pierde.
+- Después de cualquier reconstrucción parcial: `make verificar`.
+
+### 13.6 Encender y apagar las VM en orden
+
+El Makefile **no** tiene un objetivo para encender o apagar en orden. `make lab-up` enciende (o crea si no existen) todas las VM de las PCs de `PCS` en paralelo y sin orden. `make lab-down`, `make pcN-down` y `make down` **destruyen** las VM: no sirven para apagar.
+
+**Por qué importa el orden.**
+
+- Sin gateways no hay túnel entre sedes.
+- Sin idp01 no hay DNS interno, LDAP ni Keycloak: el correo no valida usuarios y el portal no inicia sesión.
+- El DC tarda varios minutos en arrancar AD.
+- srv01 monta el NAS al arrancar, así que si arranca antes queda sin montaje.
+
+**Comandos para una sola VM.**
+
+- En PC1, desde la raíz del repo (`.raiz-pc` ya dice `pc1`):
+
+  ```bash
+  vagrant up <host>      # encender
+  vagrant halt <host>    # apagar
+  ```
+
+- En PC2/PC3, en PowerShell:
+
+  ```powershell
+  powershell -File C:\raiz\scripts\remoto.ps1 -Accion up   -Maquina <host> -Red lan
+  powershell -File C:\raiz\scripts\remoto.ps1 -Accion halt -Maquina <host> -Red lan
+  ```
+
+  Con Tailscale usa `-Red tailscale`. Ojo: el script hace `git pull` de la rama `main` antes de ejecutar.
+
+- Desde PC1 hacia PC2/PC3 por SSH, sin ir a la otra PC (con los alias de 3.4):
+
+  ```bash
+  ssh pc2 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\raiz\scripts\remoto.ps1 -Accion up -Maquina ben-coa-gw01 -Red lan'
+  ```
+
+**Encender (de arriba hacia abajo):**
+
+| Paso | PC1 | PC2 | PC3 | Comprobar antes de seguir |
+|---|---|---|---|---|
+| 0 | Modo LAN: `sudo env RAIZ_RED_IFACE=INTERFAZ raiz-red on` | Cable al switch, IP .2 | Cable al switch, IP .3 | `raiz-red status`; ping 192.168.77.2 y .3 |
+| 1 | hq-xal-gw01 | ben-coa-gw01 | ben-cor-gw01 | En hq-xal-gw01: `sudo wg show` con *handshake* reciente de cada par (Tailscale: `tailscale status`) |
+| 2 | hq-xal-idp01 | | ben-cor-dc01 | `dig @10.10.1.20 sso.int.litoralcafe.mx +short`; Keycloak responde en 1 o 2 minutos |
+| 3 | hq-xal-ctl01 | ben-coa-mail01, ben-coa-nas01 | ben-cor-mon01 | `cat /proc/mdstat` en nas01 con `[UUUU]` |
+| 4 | | ben-hua-srv01 | | `findmnt` muestra el NAS montado |
+| 5 | `make estado` y `make verificar` | | | Todas las pruebas en verde |
+
+La nube no se enciende: sigue encendida mientras exista (y cobra). Si se destruyó, se recrea con `make nube-up` y `make config LIMIT=nube-app01`.
+
+**Apagar (orden inverso):**
+
+1. ben-hua-srv01 (PC2).
+2. ben-coa-mail01, ben-coa-nas01 (PC2), ben-cor-mon01 (PC3), hq-xal-ctl01 (PC1).
+3. hq-xal-idp01 (PC1), ben-cor-dc01 (PC3).
+4. Gateways: hq-xal-gw01, ben-coa-gw01, ben-cor-gw01.
+5. Modo LAN, en PC1: `sudo env RAIZ_RED_IFACE=INTERFAZ raiz-red off`.
+
+**Atajos sin orden** (solo si no hay demostración en curso):
+
+- Encender todo lo de una PC: `make lab-up PCS=pc2`.
+- Apagar todo lo de una PC: `vagrant halt` en PC1, o `remoto.ps1 -Accion halt` en PC2/PC3.
+
+**Si algo arrancó fuera de orden:**
+
+- srv01 sin NAS: `sudo mount -a`.
+- Los agentes de Zabbix y Postfix se recuperan solos cuando su dependencia vuelve.
+- Si un servicio no se recupera: `make config LIMIT=<host> TAGS=<etiqueta>` (13.5).
+
 ## 14. Diagnóstico y resultados históricos
 
 ### 14.1 Árbol de diagnóstico
