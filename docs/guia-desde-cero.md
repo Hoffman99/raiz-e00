@@ -6,9 +6,9 @@ Grupo Litoral Café · Universidad Veracruzana · Facultad de Estadística e Inf
 
 10 de diciembre de 2026 · Equipo e00 · P1 / P2 / P3
 
-Referencia: rama `main`, commit `0fb053f03be96d213ca32ab766716d740ffc2b27`, y traspaso de documentación del 10 de diciembre. Repositorio: https://github.com/Hoffman99/raiz-e00
+Referencia: rama `main` al 11 de diciembre de 2026 (redacción de P2 a partir del traspaso del 10 de diciembre; revisión técnica de P1 contra el código y las mediciones). Repositorio: https://github.com/Hoffman99/raiz-e00
 
-**Alcance.** Este manual permite preparar anfitriones limpios, crear las máquinas virtuales, establecer las dependencias y aplicar la configuración que ya existe en el repositorio. No se necesita escribir nuevamente cada rol de Ansible. Las explicaciones identifican qué archivos contienen las configuraciones, cómo cambiar parámetros y cómo comprobar cada servicio. Es un procedimiento de reconstrucción de infraestructura, no una garantía de recuperación de datos. Los comandos no se han ejecutado en las tres computadoras del equipo por el autor de este manual; los resultados históricos se atribuyen al traspaso de P1. Los valores de las credenciales no se incluyen.
+**Alcance.** Este manual permite preparar anfitriones limpios, crear las máquinas virtuales, establecer las dependencias y aplicar la configuración que ya existe en el repositorio. No se necesita escribir nuevamente cada rol de Ansible. Las explicaciones identifican qué archivos contienen las configuraciones, cómo cambiar parámetros y cómo comprobar cada servicio. Es un procedimiento de reconstrucción de infraestructura, no una garantía de recuperación de datos. La redacción inicial se hizo por revisión del código; P1 la revisó después contra el repositorio y añadió lo que se midió en el laboratorio (secciones 3.5, 11.4 y 14). Los valores de las credenciales no se incluyen: se nombra la clave de `secretos.yml` que corresponde a cada cuenta.
 
 **Antes de empezar:** si ya existe una instalación funcionando, no se debe destruir para practicar. Conservar el estado de OpenTofu, el directorio privado de secretos y una copia de los datos necesarios. Para un montaje independiente usar recursos propios y una suscripción autorizada. Los nombres y redes de este laboratorio no deben conectarse a redes de terceros sin permiso.
 
@@ -226,7 +226,7 @@ Hay dos modos implementados. El predeterminado es Tailscale, de acuerdo con ADR-
 | Dirección de gestión de gateway | IP de sede, SSH 22 | PC física, puerto reenviado 2522 |
 | Identidad de nodos | Auth key y etiquetas | Claves por par |
 | Acceso PC1 a servicios | Rutas de tailnet | `make acceso` (TCP) |
-| Nube | Nodo de tailnet | Hub en Xalapa; transporte TLS previsto en código |
+| Nube | Nodo de tailnet | Par WireGuard del gateway de Xalapa, dentro de TLS (wstunnel, TCP 8080) |
 
 ### 3.2 Modo original: Tailscale
 
@@ -271,7 +271,7 @@ New-NetFirewallRule -Name raiz-ssh-gw -DisplayName raiz-ssh-gw `
 
 No duplicar reglas existentes ni usar reglas abiertas a cualquier origen. La exposición de los puertos reenviados de VirtualBox debe revisarse también en PC1: el Vagrantfile escucha en 0.0.0.0, por lo que se debe limitar por firewall y aislar el laboratorio. Para el funcionamiento externo del modo alternativo se requiere una red autorizada que permita el transporte previsto en el proyecto; si no está autorizado, no habilitarlo. En PC1 seleccionar `make modo-red RED=lan`. El cambio de modo en una instalación existente puede requerir recargar los gateways para crear o retirar los reenvíos del Vagrantfile y coordinar la configuración de la nube; no basta modificar `.raiz-red`.
 
-La red de túnel de LAN es 172.31.77.0/24: Xalapa .1, Coatepec .2, Córdoba .3 y nube .4. La configuración se genera a partir de `inventario/hosts.yml`, `general.yml`, `gateway/tasks/wireguard.yml`, `wg0.conf.j2` y `cloud-init.yaml.tftpl`. La nube se conecta mediante el hub Xalapa; las rutas llevan origen de sede y se ajusta MSS para evitar problemas de fragmentación. El traspaso documenta el transporte TLS de wstunnel v11.1.0 y el puerto TCP 8080 condicionado al modo LAN. No publicar claves ni modificar el transporte sin aprobación y revisión de seguridad.
+La red de túnel de LAN es 172.31.77.0/24: Xalapa .1, Coatepec .2, Córdoba .3 y nube .4. La configuración se genera a partir de `inventario/hosts.yml`, `general.yml`, `gateway/tasks/wireguard.yml`, `wg0.conf.j2` y `cloud-init.yaml.tftpl`. El funcionamiento completo (incluido el tramo a la nube dentro de TLS) está en 3.5.
 
 ### 3.4 Configurar SSH de PC1 hacia PC2 y PC3
 
@@ -300,6 +300,56 @@ ssh -o BatchMode=yes pc3 'echo ok'
 ```
 
 Confirmar las huellas de los anfitriones antes de aceptarlas. Se espera el usuario Windows correcto y `ok` sin petición de contraseña. Si falla, revisar servicio sshd, firewall, usuario, clave pública autorizada y permisos del archivo; no compartir contraseñas de Microsoft. El usuario anfitrión es distinto de `vagrant` dentro de una VM. `make prereq` exige autenticación no interactiva para orquestar Vagrant.
+
+### 3.5 Cómo funciona el modo LAN por dentro
+
+Esta sección explica cada pieza del modo LAN y por qué existe. Todas se probaron el 10 de diciembre de 2026 en la red de la universidad (RIUV), con `make verificar` completo al final.
+
+**Por qué existe.** La red de la universidad no deja llegar al servidor de control de Tailscale (`controlplane.tailscale.com`), así que el modo original no puede ni iniciar. Las mediciones hechas desde la PC1 en RIUV fueron:
+
+| Prueba | Resultado en RIUV |
+|---|---|
+| Tailscale | Sin acceso a su servidor de control |
+| WireGuard UDP hacia Azure (puertos 51820 y 443) | Pasa el primer saludo; los paquetes de datos salen de la PC1 pero nunca llegan a Azure |
+| TCP de salida a 80, 443 y 8080 | Permitido |
+| TCP de salida a 22, 2053, 8443 y 9443 | Bloqueado |
+| Tráfico entre PCs por el switch propio | No pasa por RIUV, así que no se ve afectado |
+
+Antes de usar el túnel TLS en una red institucional, confirmar con el profesor o con el área de redes que está permitido. Una alternativa que no depende de RIUV es conectar solo la PC1 al hotspot de un celular: el resto del equipo sigue unido por el switch.
+
+**Tramo 1: entre las tres PCs (UDP directo por el switch).**
+
+1. `raiz-red on` en la PC1 da IP al switch (192.168.77.0/24) y comparte el internet de la Wi-Fi. PC2 y PC3 reciben siempre .2 y .3 por reserva de MAC.
+2. Con `RAIZ_RED=lan`, el `Vagrantfile` agrega dos reenvíos de puerto a cada gateway, escuchando en todas las interfaces de la PC (`0.0.0.0`): UDP 51820 → 51820 (WireGuard) y TCP 2522 → 22 (SSH para Ansible). El 2522 se eligió fuera del rango 2200-2250 que Vagrant usa para sus propios SSH; con 2201 hubo choque.
+3. `inventario/group_vars/gateways.yml` hace que, en modo LAN, Ansible entre a cada gateway por `IP_de_su_PC:2522`. Así puede configurar el túnel aunque el túnel todavía no exista.
+4. El rol `gateway` (`tasks/wireguard.yml`) toma la llave privada de cada gateway de `secretos.yml` (`secreto_wg_<host>`) y calcula las públicas en el nodo de control con Python (`cryptography`, X25519). Así cada gateway conoce las públicas de los demás aunque se configure uno solo.
+5. La plantilla `templates/wg0.conf.j2` genera `/etc/wireguard/wg0.conf`. La sección `[Interface]` lleva la dirección del túnel (172.31.77.x/24), el puerto 51820, MTU 1380 y la llave privada. Cada `[Peer]` lleva la llave pública del otro gateway, su `Endpoint` (IP del switch de su PC, puerto 51820), `AllowedIPs` (su IP de túnel y sus redes de sede) y `PersistentKeepalive = 25`. El keepalive mantiene abierta la entrada del NAT de VirtualBox.
+6. **Origen de las rutas.** La plantilla usa `Table = off` y crea cada ruta con `PostUp = ip route replace <red> dev wg0 src <IP de sede>`. Sin eso, lo que sale del propio gateway (por ejemplo, su agente de Zabbix) llevaría como origen la IP del túnel (172.31.77.x). Las otras sedes no tienen ruta hacia esa red y no podrían responder; el 10 de diciembre eso dejó 3 agentes inactivos.
+
+**Tramo 2: hacia la nube (WireGuard dentro de TLS).**
+
+1. Solo el gateway de Xalapa (`wg_hub_nube`) tiene a la nube como par. Coatepec y Córdoba llegan a 10.20.1.0/24 pasando por Xalapa: su par de Xalapa incluye 172.31.77.4/32 y 10.20.1.0/24 en `AllowedIPs`.
+2. Azure no puede iniciar una conexión hacia un gateway que está detrás del NAT de VirtualBox y del de la universidad. Por eso el gateway de Xalapa es quien inicia.
+3. En el gateway de Xalapa, el servicio `raiz-wstunnel` (plantilla `raiz-wstunnel.service.j2`) escucha UDP en `127.0.0.1:51821` y manda ese tráfico dentro de una conexión TLS (WebSocket seguro) a `IP_pública_de_Azure:8080`. El par de la nube en `wg0.conf` tiene `Endpoint = 127.0.0.1:51821`, así que WireGuard le entrega sus paquetes a wstunnel sin saber que van envueltos.
+4. En Azure, cloud-init instala el mismo binario (wstunnel v11.1.0, verificado con su SHA-256 `wst_sha256`) como servicio `raiz-wstunnel`. Escucha `wss://0.0.0.0:8080`, solo acepta conexiones cuya ruta HTTP empiece con el prefijo secreto `secreto_wst_ruta` y solo reenvía a `127.0.0.1:51820`, el WireGuard local de la VM.
+5. El NSG de Azure abre TCP 8080 únicamente cuando `red_modo = lan` (bloque `dynamic "security_rule"` en `main.tf`). El 443 lo sigue usando el portal (Caddy).
+6. Si la nube no existe (su nombre DNS no resuelve), el rol no agrega su par ni arranca wstunnel. El `Endpoint` usa la IP ya resuelta, no el nombre, para que `wg0` arranque aunque la nube se destruya después.
+
+**Lado de la nube (cloud-init, `wg0.conf` de Azure).**
+
+- `Address = 172.31.77.4/24`; un solo par: el gateway de Xalapa, con `AllowedIPs = 172.31.77.0/24, 10.10.0.0/16`.
+- `Table = off` y `PostUp = ip route replace 10.10.0.0/16 dev wg0 src 10.20.1.10`, por la misma razón del origen de rutas.
+- `/etc/wireguard/raiz-nube.nft`, cargado en `PostUp`, hace dos cosas:
+  - **SNAT de los contenedores a 10.20.1.10.** Docker enmascara el tráfico de sus contenedores con la dirección principal de la interfaz de salida, que en `wg0` es 172.31.77.4, y Keycloak no sabría responderle. Sin esta regla, el botón Ingresar del portal tardaba 30 s y devolvía error 500, aunque `/salud` daba 200 y el ping funcionaba.
+  - **Ajuste de MSS** a la MTU de la ruta (1380), para que las conexiones de los contenedores no manden segmentos que no caben en el túnel.
+
+**Recorrido de un inicio de sesión en el portal, en modo LAN:**
+
+1. El navegador abre `https://...cloudapp.azure.com` por internet, hacia Caddy en el puerto 443 de Azure.
+2. Al pulsar Ingresar, el contenedor del portal pide a Keycloak su configuración OIDC (`http://10.10.1.20:8080/realms/litoralcafe/...`).
+3. Ese paquete sale de la VM de Azure como 10.20.1.10 (SNAT), entra a `wg0`, wstunnel lo lleva por TLS al gateway de Xalapa, y WireGuard lo entrega en 10.10.1.0/24.
+4. Keycloak responde a 10.20.1.10 por su gateway, y el camino inverso lo regresa al contenedor.
+5. El portal redirige el navegador a Keycloak (10.10.1.20:8080). En la PC1 eso solo carga con `make acceso` abierto, porque Keycloak no está en internet.
 
 ## 4. Ajustar el repositorio antes de construir
 
@@ -913,7 +963,7 @@ Esperar HTTP 200 para salud y una redirección a autenticación en Keycloak para
 
 ### 11.2 Probar SSO y permisos de planta
 
-Desde PC1 con acceso privado a Keycloak, abrir el portal público, pulsar Ingresar e iniciar sesión como imendoza (clave de usuario de prueba). La aplicación debe regresar al portal después de la autenticación. Capturar un lote ficticio de Coatepec y comprobar que aparece. Cerrar sesión y validar el alcance de una cuenta de calidad y una de TI. En la lógica del portal una cuenta de planta puede capturar en su propia planta; calidad consulta las tres y TI puede operar en todas. No usar datos de personas reales ni afirmar pruebas que no se hayan realizado. Si el navegador no alcanza el emisor privado, el HTTPS público del portal por sí solo no basta para iniciar sesión.
+Desde PC1 con acceso privado a Keycloak (en modo LAN: dejar `make acceso` corriendo en otra terminal), abrir el portal público, pulsar Ingresar e iniciar sesión como imendoza (clave de usuario de prueba). La aplicación debe regresar al portal después de la autenticación. Capturar un lote ficticio de Coatepec y comprobar que aparece. Cerrar sesión y validar el alcance de una cuenta de calidad y una de TI. En la lógica del portal una cuenta de planta puede capturar en su propia planta; calidad consulta las tres y TI puede operar en todas. No usar datos de personas reales ni afirmar pruebas que no se hayan realizado. Si el navegador no alcanza el emisor privado, el HTTPS público del portal por sí solo no basta para iniciar sesión.
 
 Flujo OIDC: el navegador inicia en Flask; la aplicación lo redirige a Keycloak; Keycloak consulta LDAP y autentica; el navegador regresa al callback con un código; el servidor del portal intercambia el código por tokens usando su identidad confidencial; valida la identidad y usa los roles para autorizar acciones. La cookie de sesión de Flask es distinta de la clave de cliente OIDC y de la contraseña PostgreSQL. El secreto de cliente no debe llegar al navegador.
 
@@ -944,6 +994,20 @@ docker compose --env-file /RUTA/PRIVADA/portal.env \
 ```
 
 Esto prueba la aplicación local con sus dependencias, no la conectividad Azure. `down` sin `-v` conserva volúmenes nombrados según Compose; no añadir `-v` salvo que se pretenda eliminar datos. Cuando se cambia el FQDN o callback de despliegue, alinear Keycloak, `aplicaciones.yml`, Caddy y el portal. Los cambios de estructura SQL en una base existente necesitan migraciones; `init.sql` no implica que una base persistente vaya a recrearse sin pérdida.
+
+### 11.4 Certificado HTTPS del portal (Let's Encrypt)
+
+Caddy obtiene el certificado solo, la primera vez que arranca, con Let's Encrypt (desafío `tls-alpn-01` por el puerto 443). Hechos que hay que conocer:
+
+- **Límite:** 5 certificados por semana para exactamente el mismo nombre. Se recupera de a poco (aproximadamente uno cada 34 horas). Cada VM de nube nueva (`make nube-up` tras `make nube-down`, o `make rebuild HOST=nube-app01`) gasta uno, porque los certificados viven en un volumen Docker de esa VM. Reiniciar la VM o volver a correr `make config` no gasta.
+- **Errores pasajeros:** el 10 de diciembre Let's Encrypt respondió "No such authorization". Caddy reintenta solo, pero con esperas cada vez más largas. Para reintentar de inmediato, desde ctl01:
+
+```bash
+ssh -i ~/.ssh/raiz_ansible raiz@10.20.1.10 'sudo docker restart $(sudo docker ps -qf name=caddy)'
+```
+
+- **Síntoma de que aún no hay certificado:** `curl` al portal falla con `TLSV1_ALERT_INTERNAL_ERROR`. Revisar `sudo docker logs <contenedor caddy>` y buscar `certificate obtained successfully`.
+- Si se agota el límite de Let's Encrypt, Caddy intenta también con ZeroSSL; no se observó en este proyecto.
 
 ## 12. Verificación integrada y acceso de operación
 
@@ -1054,7 +1118,7 @@ No usar el comando para probar en un host con datos valiosos. `scripts/remoto.ps
 
 ### 13.4 Reconstruir nube y eliminar recursos
 
-El Makefile intenta pasar `-replace=azurerm_linux_virtual_machine.app` al wrapper en `make rebuild HOST=nube-app01`. En la versión revisada, `scripts/tofu.sh` maneja `apply` con una rama que no reenvía argumentos adicionales. Por ello, **no asumir que ese objetivo reemplaza la VM** sin revisar el código, plan y estado reales. P1 reportó reconstrucción de la nube en 317 s, pero esa medición no sustituye verificar el comportamiento de la versión revisada. Corregir y probar la propagación de argumentos en una rama separada antes de usar el simulacro. Una reconstrucción de nube debe revisar persistencia de datos, certificados y estado OpenTofu. No borrar el estado ni crear recursos duplicados.
+`make rebuild HOST=nube-app01` ejecuta `scripts/tofu.sh apply -replace=azurerm_linux_virtual_machine.app`: reemplaza solo la VM (conserva IP pública, red, NSG y almacenamiento) y después configura el portal. Esta revisión detectó que el wrapper descartaba el `-replace`. Se corrigió el 11 de diciembre (commit `babe00a`): ahora `apply` y `destroy` reenvían los argumentos extra. La medición de 317 s del 10 de diciembre sí fue un reemplazo real, porque el cloud-init había cambiado minutos antes y en Azure eso obliga a recrear la VM; sin ese cambio, el simulacro no habría reemplazado nada. Cada VM nueva pide un certificado HTTPS nuevo (ver 11.4). No borrar el estado ni crear recursos duplicados.
 
 Para terminar el laboratorio, cuando ya se guardaron las evidencias y copias necesarias, P3 autoriza la destrucción de nube. Desde PC1:
 
@@ -1098,8 +1162,13 @@ Antes de repetir una instalación comprobar: anfitrión encendido y espacio libr
 | NAS deniega acceso | Revisar grupos, ACL, cuenta Samba, DNS y tipo de montaje; la cuenta técnica es solo lectura. |
 | Nube no aplica | Revisar sesión `az account show`, región, cuota, variables, etiquetas y plan; no borrar estado. |
 | Idempotencia falla | Localizar tareas con changed mayor que 0; distinguir cambio legítimo de tareas que no comparan estado. Repetir después de corregir. |
+| `VERR_SVM_IN_USE` / `VERR_VMX_IN_USE` al encender una VM en PC1 | Otro hipervisor (KVM/libvirt) tiene la virtualización del procesador. Apagar ordenadamente esas VM y descargar el módulo (`sudo modprobe -r kvm_amd` o `kvm_intel`) solo si no se usan para otra cosa; al reiniciar la PC se vuelve a cargar. |
+| Ping a la nube funciona, pero el portal no llega a Keycloak | Es el origen de los contenedores (3.5): comprobar en Azure `sudo nft list table ip raiz_nube`. Desde un contenedor: `sudo docker exec <portal> python3 -c "import urllib.request; print(urllib.request.urlopen('http://10.10.1.20:8080', timeout=10).status)"`. |
+| Túnel a Azure con saludo pero sin datos | La red tira el UDP de WireGuard hacia internet (3.5). En modo LAN debe usarse wstunnel: `systemctl status raiz-wstunnel` en hq-xal-gw01 y `sudo wg show wg0` (el par de la nube debe tener Endpoint 127.0.0.1:51821). |
+| `make acceso`: el navegador no abre 10.10.x | Debe quedar corriendo en otra terminal (pide la clave de sudo). Solo lleva TCP: el ping no pasa y el DNS se consulta con `dig +tcp`. |
+| Thunderbird advierte del certificado del correo | Es el certificado del laboratorio; aceptar la excepción solo para 10.10.17.20. |
 
-### 14.2 Medidas registradas por P1, no repetidas en este manual
+### 14.2 Medidas registradas por P1 (10 de diciembre de 2026, red RIUV, modo LAN)
 
 | VM reconstruida | Tiempo y condición (10 dic 2026) |
 |---|---|
@@ -1110,6 +1179,8 @@ Antes de repetir una instalación comprobar: anfitrión encendido y espacio libr
 | ben-cor-mon01 | 1125 s, sin fallas |
 | hq-xal-idp01 | ~32 min, descarga de imágenes interrumpida |
 | ben-cor-dc01 | No probado, promoción AD estimada 30-40 min |
+
+El mismo día: `make verificar` completo (incluida la prueba nueva de Ingresar) con "Zabbix confirmó 11 agentes activos."; `make idempotencia` con `changed=0` en los 11 hosts; `make escanear-secretos` sin hallazgos en 149 commits.
 
 Mediciones anteriores (29-30 nov): config completa con VM ya creadas ~14 min, idempotencia dos corridas ~28 min, nube-up ~4 min, verificar ~3 min, reconstrucción hq-xal-gw01 111 s, hq-xal-ctl01 187 s, hq-xal-idp01 257 s. Las condiciones de red y cachés hacen que los tiempos no sean garantía. No existe medición total desde boxes sin descargar. El traspaso del 10 de diciembre reporta 11 agentes, changed=0 en 11 hosts y Gitleaks sin hallazgos en 149 commits. Costo informado: ~0.92 USD/día, no cotización actual. P1 reportó dos certificados consumidos para el mismo nombre el 10-11 de diciembre; revisar el límite vigente y logs de emisión antes de repetir solicitudes. No estimar certificados restantes como garantía.
 

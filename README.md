@@ -19,7 +19,7 @@ Tres PCs físicas (16 GB c/u) hospedan las sedes como VM de VirtualBox creadas p
 | PC3 | Windows | BEN-COR | ben-cor-gw01, ben-cor-dc01 (Windows Server 2025), ben-cor-mon01 (Zabbix) | ~6.6 GB |
 | Azure | — | NUBE | nube-app01 (portal de trazabilidad) | — |
 
-Detalle de interfaces y responsables: `docs/contratos.md`. Decisiones: `docs/adr/`. Índice de entregables: `docs/entregables.md`. Guion de la demostración en vivo: `docs/demostracion.md`.
+Detalle de interfaces y responsables: `docs/contratos.md`. Decisiones: `docs/adr/`. Índice de entregables: `docs/entregables.md`. Guion de la demostración en vivo: `docs/demostracion.md`. Construcción paso a paso desde cero: `docs/guia-desde-cero.md`. Red sin Tailscale (modo LAN): `docs/adr/ADR-006-red-universidad.md`.
 
 ### Equipo
 

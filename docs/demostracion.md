@@ -1,6 +1,6 @@
 # Demostración en vivo
 
-El entregable 7 del PDF (video de la construcción) se sustituye por esta demostración en vivo ante el profesor. Todo se ejecuta desde la PC1, en `raiz-e00/`, con las tres PCs encendidas y en Tailscale. Ningún paso se configura a mano en los servidores: todo es con `make`.
+El entregable 7 del PDF (video de la construcción) se sustituye por esta demostración en vivo ante el profesor. Todo se ejecuta desde la PC1, en `raiz-e00/`, con las tres PCs encendidas y unidas por Tailscale o, en la red de la universidad, por el switch en modo LAN (`make modo-red RED=lan`, ver ADR-006). En modo LAN, para abrir Zabbix y Keycloak en el navegador de la PC1 se deja `make acceso` corriendo en otra terminal. Ningún paso se configura a mano en los servidores: todo es con `make`.
 
 ## 1. Preparación (30 minutos antes)
 
@@ -11,7 +11,7 @@ El entregable 7 del PDF (video de la construcción) se sustituye por esta demost
    make nube-up                     # unos 4 minutos; si la sesión de Azure caducó: make azure-login
    make config LIMIT=nube-app01     # Docker, agente de Zabbix y portal en la VM nueva
    ```
-4. `tailscale status` → aparecen `hq-xal-gw01`, `ben-coa-gw01`, `ben-cor-gw01` y `nube-app01`.
+4. Modo Tailscale: `tailscale status` → aparecen `hq-xal-gw01`, `ben-coa-gw01`, `ben-cor-gw01` y `nube-app01`. Modo LAN: `vagrant ssh hq-xal-gw01 -c "sudo wg show"` → saludo reciente con los otros dos gateways y con la nube (Endpoint `127.0.0.1:51821`, vía wstunnel).
 5. `make verificar` → los cuatro mensajes de éxito:
    - "Red, DNS, LDAP y Keycloak OK"
    - "Envío SMTP y submission TLS/SASL, recepción IMAPS y firma DKIM verificados"
@@ -27,7 +27,7 @@ El entregable 7 del PDF (video de la construcción) se sustituye por esta demost
 Con `docs/arquitectura.md`:
 
 - Cuatro sedes como VM en tres PCs (Debian y dos Windows), en redes internas aisladas.
-- Un gateway por PC en Tailscale, sin SNAT; la nube en Azure se une igual.
+- Un gateway por PC, sin SNAT entre sedes: por Tailscale (ADR-002) o, si la red lo bloquea, por WireGuard directo en un switch propio con el tramo a Azure dentro de TLS (ADR-006).
 - Un solo punto de entrada: `make up` construye todo y `make down` lo destruye.
 - Todo es código: usuarios, zonas DNS, realm de SSO, firewall de la nube y presupuesto.
 

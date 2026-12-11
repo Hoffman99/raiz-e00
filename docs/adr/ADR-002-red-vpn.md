@@ -35,3 +35,7 @@ Tailscale. Un gateway Debian por PC (`hq-xal-gw01`, `ben-coa-gw01`, `ben-cor-gw0
 - Tailscale, auto approvers: https://tailscale.com/kb/1337/policy-syntax
 - WireGuard: https://www.wireguard.com
 - Azure VPN Gateway: https://learn.microsoft.com/azure/vpn-gateway/
+
+## Actualización 2026-12-10
+
+Cuando la red de salida bloquea Tailscale (caso de la red de la universidad) se usa el modo alternativo descrito en `ADR-006-red-universidad.md`, seleccionable con `make modo-red RED=lan`. Este ADR sigue vigente como modo predeterminado.
