@@ -32,7 +32,7 @@ REMOTO      = powershell -NoProfile -ExecutionPolicy Bypass -File C:\raiz\script
 SSH_OPTS   := -i $(HOME)/.raiz/ansible_ed25519 -o BatchMode=yes -o ConnectTimeout=10
 ts          = date '+%H:%M:%S'
 
-.PHONY: help prereq secretos modo-red up down lab-up lab-down pc1-up pc2-up pc3-up pc1-down pc2-down pc3-down \
+.PHONY: help prereq secretos modo-red acceso up down lab-up lab-down pc1-up pc2-up pc3-up pc1-down pc2-down pc3-down \
         control nube-up nube-down config verificar idempotencia rebuild estado escanear-secretos carga azure-login
 
 help: ## Muestra esta ayuda
@@ -56,6 +56,17 @@ prereq: ## Verifica herramientas, secretos y conectividad con PC2/PC3
 	  ssh $(SSH_OPTS) $$h "echo ok" >/dev/null && echo "$$p alcanzable" || { echo "No alcanzo $$p ($$h) por SSH"; exit 1; }
 	done
 	echo "Prerrequisitos OK"
+
+# Redes de las sedes y de la nube que se abren desde la PC1 con "make acceso" (solo las /24 en uso,
+# para no tocar otras redes 10.10.x que pueda tener la PC).
+REDES_ACCESO = 10.10.1.0/24 10.10.17.0/24 10.10.33.0/24 10.10.49.0/24 10.20.1.0/24
+
+acceso: ## Abre desde esta PC las IPs de las sedes y la nube (sshuttle por hq-xal-gw01; Ctrl+C cierra)
+	@command -v sshuttle >/dev/null || { echo "Falta sshuttle: sudo apt install sshuttle"; exit 1; }
+	@mkdir -p $(HOME)/.cache && vagrant ssh-config hq-xal-gw01 > $(HOME)/.cache/raiz-acceso.ssh
+	@echo "Acceso abierto a: $(REDES_ACCESO)  (Ctrl+C para cerrar; pide la clave de sudo)"
+	@echo "Solo TCP: para DNS usa dig +tcp @10.10.1.20 ..."
+	@sshuttle --ssh-cmd "ssh -F $(HOME)/.cache/raiz-acceso.ssh" -r hq-xal-gw01 $(REDES_ACCESO)
 
 modo-red: ## Fija el modo de red (RED=tailscale|lan) y lo recuerda en .raiz-red
 	@case "$(RED)" in tailscale|lan) echo "$(RED)" > .raiz-red; echo "Modo de red: $(RED)";; *) echo "RED debe ser tailscale o lan"; exit 1;; esac
