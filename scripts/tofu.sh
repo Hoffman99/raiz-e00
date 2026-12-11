@@ -68,8 +68,10 @@ export ARM_SUBSCRIPTION_ID
 export TF_DATA_DIR="${TF_DATA_DIR:-$HOME/.cache/raiz-tofu}"
 cd "$REPO/aprovisionamiento/nube"
 tofu init -input=false >/dev/null
-case "${1:-plan}" in
-  apply)   tofu apply -auto-approve -input=false ;;
-  destroy) tofu destroy -auto-approve -input=false ;;
-  *)       tofu "$@" ;;
+# Los argumentos extra se reenvían (p. ej. "apply -replace=..." que usa make rebuild HOST=nube-app01).
+accion="${1:-plan}"; [ $# -gt 0 ] && shift
+case "$accion" in
+  apply)   tofu apply -auto-approve -input=false "$@" ;;
+  destroy) tofu destroy -auto-approve -input=false "$@" ;;
+  *)       tofu "$accion" "$@" ;;
 esac
