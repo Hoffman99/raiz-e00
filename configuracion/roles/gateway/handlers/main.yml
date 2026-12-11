@@ -8,3 +8,9 @@
   ansible.builtin.systemd:
     name: wg-quick@wg0
     state: restarted
+
+- name: Reiniciar wstunnel
+  ansible.builtin.systemd:
+    name: raiz-wstunnel
+    daemon_reload: true
+    state: restarted

@@ -17,6 +17,10 @@ export TF_VAR_llave_publica_ssh="$(cat "$REPO/inventario/llave_ansible.pub")"
 export TF_VAR_red_modo="${RAIZ_RED:-$(cat "$REPO/.raiz-red" 2>/dev/null || echo tailscale)}"
 if [ "$TF_VAR_red_modo" = lan ]; then
   export TF_VAR_wg_privada="$(leer secreto_wg_nube_app01)"
+  export TF_VAR_wst_ruta="$(leer secreto_wst_ruta)"
+  for v in wst_puerto wst_version wst_sha256 wg_puerto; do
+    export "TF_VAR_$v=$(python3 -c "import yaml; print(yaml.safe_load(open('$REPO/inventario/group_vars/all/general.yml'))['$v'])")"
+  done
   export TF_VAR_wg_publica_hub="$(leer secreto_wg_hq_xal_gw01 | python3 -c "
 import base64, sys
 from cryptography.hazmat.primitives.asymmetric.x25519 import X25519PrivateKey as K

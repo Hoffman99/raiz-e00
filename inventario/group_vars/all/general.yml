@@ -48,4 +48,11 @@ red_modo: tailscale
 red_lan_pcs: {pc1: 192.168.77.1, pc2: 192.168.77.2, pc3: 192.168.77.3}   # IPs fijas de raiz-red
 wg_puerto: 51820
 wg_hub_nube: hq-xal-gw01       # en modo lan, único gateway que se conecta a la VM de Azure
+# La red de la universidad tira el UDP de WireGuard hacia internet y solo deja salir TCP 80, 443
+# y 8080. Por eso, en modo lan, el túnel a la nube va envuelto en TLS con wstunnel (TCP 8080);
+# entre las PCs (switch) sigue siendo UDP directo.
+wst_puerto: 8080               # TCP público de wstunnel en Azure (el 443 es del portal)
+wst_puerto_local: 51821        # UDP local del gateway hub que wstunnel lleva hasta la nube
+wst_version: 11.1.0
+wst_sha256: 512edf4e7bb64fc133522220123514868fae75b5bae4124b53e396787276aa23   # del .tar.gz linux_amd64
 

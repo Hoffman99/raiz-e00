@@ -1,0 +1,16 @@
+# Gestionado por Ansible (rol gateway, modo de red "lan"). No editar a mano.
+# Lleva el UDP local {{ wst_puerto_local }} (Endpoint de la nube en wg0) dentro de TLS hasta
+# {{ gateway_wg_nube_ip }}:{{ wst_puerto }}, donde wstunnel lo entrega al WireGuard de la VM.
+[Unit]
+Description=RAIZ wstunnel: WireGuard dentro de TLS hacia la nube
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/usr/local/bin/wstunnel client -L "udp://127.0.0.1:{{ wst_puerto_local }}:127.0.0.1:{{ wg_puerto }}?timeout_sec=0" --http-upgrade-path-prefix {{ secreto_wst_ruta }} wss://{{ gateway_wg_nube_ip }}:{{ wst_puerto }}
+DynamicUser=yes
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

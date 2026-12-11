@@ -24,6 +24,8 @@ agregar_wireguard() {
   for gw in hq_xal_gw01 ben_coa_gw01 ben_cor_gw01 nube_app01; do
     grep -q "^secreto_wg_${gw}:" "$1" || echo "secreto_wg_${gw}: \"$(wg_llave)\"" >> "$1"
   done
+  # Prefijo secreto de la ruta HTTP de wstunnel: sin él, el servidor de Azure rechaza la conexión.
+  grep -q "^secreto_wst_ruta:" "$1" || echo "secreto_wst_ruta: \"$(openssl rand -hex 16)\"" >> "$1"
 }
 
 if [ -f "$DIR/secretos.yml" ]; then

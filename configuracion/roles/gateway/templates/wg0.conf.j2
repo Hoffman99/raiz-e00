@@ -17,10 +17,11 @@ PersistentKeepalive = 25
 {% endfor %}
 {% if inventory_hostname == wg_hub_nube and gateway_wg_nube_ip %}
 
-# {{ nube }} (Azure). Este gateway inicia el túnel: la nube no puede entrar al NAT de la universidad.
+# {{ nube }} (Azure, {{ gateway_wg_nube_ip }}). Este gateway inicia el túnel (la nube no puede
+# entrar al NAT de la universidad). El Endpoint es local: wstunnel lo lleva dentro de TLS.
 [Peer]
 PublicKey = {{ gateway_wg_publicas[nube] }}
-Endpoint = {{ gateway_wg_nube_ip }}:{{ wg_puerto }}
+Endpoint = 127.0.0.1:{{ wst_puerto_local }}
 AllowedIPs = {{ nube_redes | join(', ') }}
 PersistentKeepalive = 25
 {% endif %}

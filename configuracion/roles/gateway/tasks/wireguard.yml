@@ -44,6 +44,47 @@
   ansible.builtin.set_fact:
     gateway_wg_nube_ip: "{{ (gateway_wg_nube_dns.stdout_lines | first | default('')).split() | first | default('') }}"
 
+- name: Marcar si este gateway lleva el túnel a la nube
+  ansible.builtin.set_fact:
+    gateway_wg_hub_activo: "{{ inventory_hostname == wg_hub_nube and gateway_wg_nube_ip | length > 0 }}"
+
+# Hacia la nube el WireGuard va dentro de TLS (wstunnel, TCP {{ wst_puerto }}): la red de la
+# universidad tira el UDP de WireGuard hacia internet. Solo en el gateway hub y si la nube existe.
+- name: Descargar wstunnel (verificado por SHA-256)
+  ansible.builtin.get_url:
+    url: "https://github.com/erebe/wstunnel/releases/download/v{{ wst_version }}/wstunnel_{{ wst_version }}_linux_amd64.tar.gz"
+    dest: "/usr/local/src/wstunnel-{{ wst_version }}.tar.gz"
+    checksum: "sha256:{{ wst_sha256 }}"
+    mode: "0644"
+  when: gateway_wg_hub_activo
+
+- name: Instalar el binario de wstunnel
+  ansible.builtin.unarchive:
+    src: "/usr/local/src/wstunnel-{{ wst_version }}.tar.gz"
+    dest: /usr/local/bin
+    remote_src: true
+    include: [wstunnel]
+    mode: "0755"
+  when: gateway_wg_hub_activo
+
+- name: Servicio de wstunnel hacia la nube
+  ansible.builtin.template:
+    src: raiz-wstunnel.service.j2
+    dest: /etc/systemd/system/raiz-wstunnel.service
+    mode: "0600"
+  no_log: true
+  when: gateway_wg_hub_activo
+  notify: Reiniciar wstunnel
+
+- name: wstunnel activo (o detenido si no hay nube)
+  ansible.builtin.systemd:
+    name: raiz-wstunnel
+    daemon_reload: true
+    enabled: "{{ gateway_wg_hub_activo }}"
+    state: "{{ 'started' if gateway_wg_hub_activo else 'stopped' }}"
+  when: gateway_wg_hub_activo or inventory_hostname == wg_hub_nube
+  failed_when: false
+
 - name: Paquete de WireGuard
   ansible.builtin.apt:
     name: wireguard-tools

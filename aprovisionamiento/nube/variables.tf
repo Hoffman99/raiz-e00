@@ -135,7 +135,32 @@ variable "wg_publica_hub" {
 }
 
 variable "wg_puerto" {
-  description = "Puerto UDP en el que escucha WireGuard en la VM de Azure (solo modo lan)."
+  description = "Puerto UDP local de WireGuard en la VM de Azure (solo modo lan; no se abre a internet)."
   type        = number
   default     = 51820
+}
+
+variable "wst_puerto" {
+  description = "Puerto TCP público de wstunnel, que lleva WireGuard dentro de TLS (solo modo lan)."
+  type        = number
+  default     = 8080
+}
+
+variable "wst_version" {
+  description = "Versión de wstunnel que descarga la VM."
+  type        = string
+  default     = "11.1.0"
+}
+
+variable "wst_sha256" {
+  description = "SHA-256 del paquete linux_amd64 de wstunnel; la VM no lo instala si no coincide."
+  type        = string
+  default     = ""
+}
+
+variable "wst_ruta" {
+  description = "Prefijo secreto de la ruta HTTP de wstunnel (solo modo lan)."
+  type        = string
+  sensitive   = true
+  default     = ""
 }

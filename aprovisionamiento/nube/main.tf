@@ -52,17 +52,18 @@ resource "azurerm_network_security_group" "app" {
     destination_address_prefix = "10.20.1.10"
   }
 
-  # Modo lan: el gateway de Xalapa (detrás del NAT de la universidad) inicia el túnel hacia aquí.
+  # Modo lan: el gateway de Xalapa (detrás del NAT de la universidad) inicia el túnel hacia aquí,
+  # WireGuard envuelto en TLS por wstunnel (la universidad bloquea el UDP de WireGuard).
   dynamic "security_rule" {
     for_each = var.red_modo == "lan" ? [1] : []
     content {
-      name                       = "permitir-wireguard"
+      name                       = "permitir-wstunnel"
       priority                   = 110
       direction                  = "Inbound"
       access                     = "Allow"
-      protocol                   = "Udp"
+      protocol                   = "Tcp"
       source_port_range          = "*"
-      destination_port_range     = tostring(var.wg_puerto)
+      destination_port_range     = tostring(var.wst_puerto)
       source_address_prefix      = "Internet"
       destination_address_prefix = "10.20.1.10"
     }
@@ -125,6 +126,10 @@ resource "azurerm_linux_virtual_machine" "app" {
     wg_privada        = var.wg_privada
     wg_publica_hub    = var.wg_publica_hub
     wg_puerto         = var.wg_puerto
+    wst_puerto        = var.wst_puerto
+    wst_version       = var.wst_version
+    wst_sha256        = var.wst_sha256
+    wst_ruta          = var.wst_ruta
   }))
 
   os_disk {
